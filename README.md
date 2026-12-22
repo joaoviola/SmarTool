@@ -30,6 +30,13 @@ Um vídeo do YouTube ou do Google Drive dentro de uma moldura que não mostra na
 - Simulador de presença com a cidade real de quem está a ver
 - Pixéis: Meta, TikTok, GTM, GA4, Clarity, vários de cada
 
+### Funis de Quiz
+Perguntas que levam cada pessoa ao sítio certo para ela. **32 modelos** prontos — loja guiada, encomenda de comida, pedido de orçamento, marcação de atendimento, diagnóstico de vendas, importação, captação de contactos — e **31 componentes** para montar o seu: escolha, escala, régua, formulário, carrossel, antes e depois, preço, contador, testemunhos, gráfico.
+
+Sete vistas: Construtor, Fluxo, Design, Encomendas, Contactos, Resultados e Definições. Cada resposta pontua, cada perfil leva a um destino, e o que é publicado é uma cópia congelada — editar o rascunho não muda o que está no ar até voltar a publicar.
+
+Todo o quiz nasce com **política de privacidade e rodapé de direitos de autor** já escritos e editáveis. As respostas nunca chegam aos pixéis: eles recebem só o nome do acontecimento.
+
 ### Definições
 Marca branca: o seu nome, o seu logótipo, a sua cor em toda a aplicação. E mudança de palavra-passe.
 
@@ -114,16 +121,24 @@ A chave da Anthropic precisa de saldo de API, que é comprado à parte de uma su
 
 No Supabase, abra o **SQL Editor** e cole os ficheiros de `drizzle/migrations/` **pela ordem dos números**, do `0001` ao último. Cada um cria as suas tabelas e as suas políticas de acesso.
 
-### 7. Construir e arrancar
+### 7. Publicar com um comando
 
 ```bash
-bun run build
+sudo npm install -g pm2 && ./deploy.sh
 ```
 
-Para ficar a correr e voltar sozinho depois de um reinício:
+O `deploy.sh` traz o código, instala, verifica os tipos, constrói, instala o Chromium e só então reinicia — pela mesma ordem de cada vez, e pára ao primeiro erro em vez de deixar o servidor a meio. Enquanto constrói, a versão antiga continua a servir.
+
+Para que volte sozinho depois de um reinício da máquina, uma vez só:
 
 ```bash
-sudo npm install -g pm2 && pm2 start "bun run start" --name smartool && pm2 save && pm2 startup
+pm2 startup
+```
+
+Das próximas vezes que quiser publicar, basta:
+
+```bash
+./deploy.sh
 ```
 
 ### 8. Domínio e HTTPS

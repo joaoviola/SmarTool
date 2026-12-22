@@ -114,3 +114,30 @@ export const deleteQuizFunnel = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+export const publishQuizFunnel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z.object({ id: z.uuid(), draft: z.custom<NonNullable<Json>>(() => true) }).parse(data),
+  )
+  .handler(async ({ data, context }): Promise<{ url: string }> => {
+    // O que é publicado é uma cópia congelada: editar o rascunho a seguir não muda o que
+    // está no ar até se voltar a publicar.
+    const { data: row, error } = await context.supabase
+      .from("quiz_funnels")
+      .update({
+        published: data.draft,
+        published_at: new Date().toISOString(),
+        revision: 1,
+      })
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .select("id,slug")
+      .single();
+    if (error || !row) {
+      console.error("publishQuizFunnel failed", error);
+      throw new Error("Could not publish the quiz");
+    }
+    const base = typeof window === "undefined" ? "" : window.location.origin;
+    return { url: `${base}/q/${row.slug || row.id}` };
+  });

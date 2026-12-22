@@ -1,0 +1,76 @@
+import { useEffect, useRef } from "react";
+
+import type { QuizApi } from "./quiz-api";
+
+/**
+ * A aba inteira, montada pelo núcleo.
+ *
+ * O núcleo não traz só o construtor: traz a lista dos quizzes com os números de cada um, a
+ * galeria dos 32 modelos e o editor do que estiver aberto. Montar só o construtor era deixar
+ * de fora dois terços do que já estava escrito e testado.
+ *
+ * Isto é a ponte. Dá-lhe um sítio onde viver, entrega-lhe a `api` — guardar, publicar, ler
+ * eventos, contactos e encomendas, tudo contra esta base de dados — e desmonta-o ao sair.
+ * Nenhuma linha do núcleo é tocada: uma versão nova da skill substitui a pasta inteira.
+ */
+
+type App = { destroy: () => void; setTheme: (theme: string) => void; home: () => void };
+
+export function QuizApp({
+  api,
+  lang,
+  theme,
+}: {
+  api: QuizApi;
+  lang: "pt" | "en";
+  theme: "light" | "dark";
+}) {
+  const host = useRef<HTMLDivElement | null>(null);
+  const live = useRef<App | null>(null);
+  // A `api` muda de identidade a cada renderização; o núcleo guarda-a uma vez. Lê-la do ref
+  // mantém-na actual sem remontar a aba e perder o que estava aberto.
+  const latest = useRef(api);
+  latest.current = api;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      const { mountQuizApp } = (await import("./core/client/app.js")) as {
+        mountQuizApp: (host: HTMLElement, options: Record<string, unknown>) => App;
+      };
+      if (cancelled || !host.current) return;
+
+      const bridge: Record<string, unknown> = {};
+      for (const key of Object.keys(latest.current)) {
+        bridge[key] = (...args: unknown[]) =>
+          (latest.current as unknown as Record<string, (...a: unknown[]) => unknown>)[key]?.(
+            ...args,
+          );
+      }
+
+      live.current = mountQuizApp(host.current, {
+        lang,
+        theme,
+        api: bridge,
+        download: (name: string, text: string) => {
+          const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = name;
+          link.click();
+          URL.revokeObjectURL(link.href);
+        },
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+      live.current?.destroy();
+      live.current = null;
+    };
+    // Trocar de idioma ou de tema remonta: o núcleo escreve os textos uma vez.
+  }, [lang, theme]);
+
+  return <div ref={host} className="min-h-[80svh] w-full" />;
+}

@@ -31,3 +31,10 @@ declare module "*/core/shared/shop-templates.js" {
 declare module "*/core/shared/i18n.js" {
   export function translator(preferred: string, extra?: Record<string, unknown>): unknown;
 }
+
+declare module "*/core/client/app.js" {
+  export function mountQuizApp(
+    host: HTMLElement,
+    options: Record<string, unknown>,
+  ): { destroy: () => void; setTheme: (theme: string) => void; home: () => void };
+}
