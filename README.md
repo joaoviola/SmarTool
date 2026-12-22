@@ -1,8 +1,31 @@
+<div align="center">
+
 # SmarTool
 
-Ferramentas de marketing que normalmente se pagam à parte, reunidas numa aplicação só e a correr na sua própria infraestrutura: construtor de funis com assistente de IA, construtor de páginas a partir de um link ou de um screenshot, e construtor de VSL.
+**Cinco ferramentas de marketing numa aplicação só, a correr na sua própria infraestrutura.**
 
-Feito para quem vende, não para quem programa. Cada separador faz uma coisa e devolve algo pronto a usar: um funil com números, uma página em ZIP pronta a subir, um link de VSL para colar onde quiser.
+Funis com IA · Páginas a partir de um link · VSL sem a cara do YouTube · Funis de Quiz · Utilizadores
+
+[![TanStack Start](https://img.shields.io/badge/TanStack_Start-1.168-ef4444?style=flat-square)](https://tanstack.com/start)
+[![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square)](https://www.typescriptlang.org)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres_+_RLS-3ecf8e?style=flat-square)](https://supabase.com)
+
+</div>
+
+---
+
+Ferramentas que normalmente se pagam à parte, reunidas num sítio só e na sua máquina. Nada do que montar vive na casa de outra pessoa.
+
+Feito para quem vende, não para quem programa. Cada separador faz uma coisa e devolve algo pronto a usar: um funil com números, uma página em ZIP pronta a subir, um link de VSL para colar onde quiser, um quiz publicado num endereço seu.
+
+| | O que lhe devolve |
+|---|---|
+| **Construtor de Funil** | Um funil desenhado a partir do que descreveu, com os números calculados |
+| **Construtor de Páginas** | Uma página extraída de um link ou de um screenshot, editável e em ZIP |
+| **Construtor de VSL** | Um vídeo sem nada do YouTube, com o botão ao segundo que escolher |
+| **Funis de Quiz** | Um quiz publicado, a receber respostas e contactos |
+| **Utilizadores** | Contas, papéis e limites por ferramenta |
 
 ---
 
@@ -21,6 +44,8 @@ No editor troca textos, imagens, cores, links, tamanhos e secções, arrasta ele
 ### Construtor de VSL
 Um vídeo do YouTube ou do Google Drive dentro de uma moldura que não mostra nada do YouTube — nem canal, nem controlos, nem logótipo, do início ao fim.
 
+O endereço é seu: `/v/o-nome-que-escolher`, com aviso se já pertencer a outra VSL. E o link partilhado no WhatsApp ou no Facebook leva título, descrição e imagem.
+
 - Botão de compra que aparece ao minuto e segundo exatos que definir, contados a partir do momento em que a pessoa começa a ver
 - Contador de urgência com o seu próprio momento de entrada, por cima do botão
 - Barra de progresso falsa: corre à frente do tempo real do princípio ao fim, em arranques e abrandamentos alternados, sem nunca parecer parada — e chega aos 100% ao segundo exato em que o vídeo acaba
@@ -36,6 +61,11 @@ Perguntas que levam cada pessoa ao sítio certo para ela. **32 modelos** prontos
 Sete vistas: Construtor, Fluxo, Design, Encomendas, Contactos, Resultados e Definições. Cada resposta pontua, cada perfil leva a um destino, e o que é publicado é uma cópia congelada — editar o rascunho não muda o que está no ar até voltar a publicar.
 
 Todo o quiz nasce com **política de privacidade e rodapé de direitos de autor** já escritos e editáveis. As respostas nunca chegam aos pixéis: eles recebem só o nome do acontecimento.
+
+### Utilizadores
+Administrador cria as contas, define o papel e **quanto de cada ferramenta** cada pessoa pode usar — funis, páginas, VSLs — e vê ao lado o que já criaram. Gera e troca palavras-passe, suspende e remove.
+
+Não há inscrição pública para policiar nem convite por e-mail para se perder: o administrador cria a conta, define a primeira palavra-passe e entrega-a. O primeiro a entrar na instalação é o dono dela.
 
 ### Definições
 Marca branca: o seu nome, o seu logótipo, a sua cor em toda a aplicação. E mudança de palavra-passe.
@@ -112,6 +142,8 @@ cp .env.example .env && nano .env
 | `SUPABASE_PROJECT_ID` e `VITE_SUPABASE_PROJECT_ID` | o identificador do projeto |
 | `SUPABASE_SERVICE_ROLE_KEY` | a mesma página, chave `service_role` |
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
+
+O armazenamento das imagens dos quizzes é criado pela migração `0015` e não precisa de configuração.
 
 As que não têm `VITE_` nunca chegam ao browser. A `service_role` e a da Anthropic são dessas — **nunca lhes ponha `VITE_` à frente.**
 
@@ -193,6 +225,50 @@ Se a aplicação cair sozinha de tempos a tempos, é o limite de memória do pla
 
 ---
 
+## Como está organizado
+
+```
+src/
+  features/
+    funnel/        Construtor de funil e o assistente de IA
+    page-studio/   Extracção de páginas, editor e exportação
+    vsl/           Leitor de VSL, definições e página pública
+    quiz/          Funis de quiz
+      core/        O núcleo da skill, intacto — nunca editar aqui
+    members/       Utilizadores, papéis e limites
+    settings/      Marca branca e palavra-passe
+  routes/
+    _authenticated/   As abas, com sessão
+    v.$playerId.tsx   A VSL publicada
+    q.$handle.tsx     O quiz publicado
+drizzle/migrations/   Pela ordem dos números
+deploy.sh             Publicar numa VPS com um comando
+docs/                 O que falta, escrito
+```
+
+**`src/features/quiz/core/` vem de uma skill e está intacto.** Os tipos vivem fora dessa
+pasta, em `core-types.d.ts`, para uma versão nova da skill poder substituir a pasta inteira
+sem levar nada connosco.
+
+## Decisões que valem a pena conhecer
+
+**As respostas de um quiz não chegam aos pixéis.** Eles recebem só o nome do acontecimento.
+Um quiz pergunta sobre saúde, dinheiro ou crenças, e isso não é dado de publicidade.
+
+**O que é publicado é uma cópia congelada.** Editar o rascunho a seguir não muda o que está
+no ar até voltar a publicar — importante quando há tráfego pago a apontar para lá.
+
+**Um rascunho não existe para o público.** Todas as consultas públicas filtram por
+`published_at not null`: a chave de serviço, que ignora as políticas, não pode ser a porta
+por onde um rascunho sai.
+
+**Cada acontecimento é validado contra o próprio quiz** antes de ser escrito. Ninguém
+inventa uma etapa, um bloco ou uma pontuação que não existam. E a chave primária faz o mesmo
+lote contar uma só vez, mesmo que a rede o envie duas.
+
+**O botão da VSL tem relógio próprio**, contado desde que a pessoa começa a ver e parado
+enquanto está em pausa. Não depende de nada que o YouTube diga — porque o YouTube não diz.
+
 ## Se alguma coisa correr mal
 
 **O vídeo da VSL não toca.** Veja se o link é mesmo de um vídeo público. Vídeos privados ou com incorporação desativada não tocam em lado nenhum fora do YouTube.
@@ -201,7 +277,11 @@ Se a aplicação cair sozinha de tempos a tempos, é o limite de memória do pla
 
 **O assistente de IA responde com erro de saldo.** A chave da Anthropic não tem crédito de API. Uma subscrição Pro ou Max não dá crédito de API; é comprado à parte.
 
-**Mudou o `.env` e nada mudou.** Reconstrua e reinicie: `bun run build && pm2 restart smartool`.
+**Mudou o `.env` e nada mudou.** Reconstrua e reinicie: `./deploy.sh`.
+
+**Um quiz publicado dá página não encontrada.** Só existe depois de carregar em Publicar no construtor. Guardar não publica.
+
+**A aba Utilizadores não abre.** Falta a migração `0013`, que corrige uma recursão nas políticas. Cole-a no SQL Editor.
 
 ---
 
