@@ -32,7 +32,7 @@ function visitorCity(): string {
 const URGENT_EFFECT: Record<string, string> = {
   heartbeat: "animate-heartbeat",
   breathe: "animate-breathe",
-  blink: "animate-pulse",
+  blink: "animate-blink-steady",
   shake: "animate-shake",
   none: "",
 };
@@ -489,18 +489,17 @@ export function VslStage({
             allow="autoplay; encrypted-media; picture-in-picture"
           />
         )}
-        {!muted && (
-          <button
-            type="button"
-            onClick={replay}
-            aria-label="repetir do início"
-            title="Repetir do início"
-            className="absolute top-2 right-2 z-30 rounded-full p-2 text-white/90 transition-colors hover:text-white"
-            style={{ background: withAlpha(settings.barColour, settings.barOpacity) }}
-          >
-            <RotateCcw className="size-4" aria-hidden="true" />
-          </button>
-        )}
+        {/* Always there, end included: anyone can watch it again without the page doing it for them. */}
+        <button
+          type="button"
+          onClick={replay}
+          aria-label="repetir do início"
+          title="Repetir do início"
+          className="absolute top-2 right-2 z-30 rounded-full p-2 text-white/90 shadow-lg backdrop-blur-sm transition-colors hover:text-white"
+          style={{ background: withAlpha(settings.barColour, Math.max(45, settings.barOpacity)) }}
+        >
+          <RotateCcw className="size-4" aria-hidden="true" />
+        </button>
 
         {/* Swallows every click so nothing reaches YouTube's own interface. */}
         <button

@@ -201,6 +201,7 @@ export type Database = {
       }
       vsl_players: {
         Row: {
+          active: boolean
           created_at: string
           id: string
           settings: NonNullable<Json>
@@ -212,6 +213,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           created_at?: string
           id?: string
           settings?: NonNullable<Json>
@@ -222,6 +224,7 @@ export type Database = {
           video_id?: string
         }
         Update: {
+          active?: boolean
           created_at?: string
           id?: string
           settings?: NonNullable<Json>

@@ -14,7 +14,7 @@ import { MAX_VSL_TITLE, parseSettings, storeVideo, vslSettingsSchema, type VslPl
  * nobody is signed in — while creating and changing one stays with the owner.
  */
 
-const COLUMNS = "id,title,video_id,settings,tracking,updated_at";
+const COLUMNS = "id,title,video_id,settings,tracking,active,updated_at";
 
 export const listVslPlayers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -36,6 +36,7 @@ export const listVslPlayers = createServerFn({ method: "GET" })
         videoId: row.video_id,
         settings: parseSettings(row.settings),
         tracking: parseTracking(row.tracking),
+        active: row.active ?? true,
         updatedAt: row.updated_at,
       })),
     };
@@ -69,6 +70,7 @@ export const saveVslPlayer = createServerFn({ method: "POST" })
         video: z.string().trim().max(2048),
         settings: vslSettingsSchema,
         tracking: trackingSchema,
+        active: z.boolean(),
       })
       .parse(data),
   )
@@ -80,6 +82,7 @@ export const saveVslPlayer = createServerFn({ method: "POST" })
         video_id: storeVideo(data.video),
         settings: data.settings as unknown as NonNullable<Json>,
         tracking: data.tracking as unknown as NonNullable<Json>,
+        active: data.active,
       })
       .eq("id", data.id);
     if (error) {
@@ -124,7 +127,7 @@ export const getPublicVsl = createServerFn({ method: "GET" })
         console.error("getPublicVsl failed", error);
         throw new Error("Could not load the player");
       }
-      if (!row) throw notFound();
+      if (!row || row.active === false) throw notFound();
       return {
         title: row.title,
         videoId: row.video_id,

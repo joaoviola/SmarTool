@@ -220,22 +220,19 @@
   100% {
     transform: scale(1);
   }
-  14% {
+  25% {
     transform: scale(1.07);
   }
-  28% {
+  50% {
     transform: scale(1);
   }
-  42% {
-    transform: scale(1.05);
-  }
-  70% {
-    transform: scale(1);
+  75% {
+    transform: scale(1.07);
   }
 }
 
 .animate-heartbeat {
-  animation: heartbeat 1.5s ease-in-out infinite;
+  animation: heartbeat 1.1s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -256,34 +253,48 @@
 }
 
 .animate-breathe {
-  animation: breathe 1.8s ease-in-out infinite;
+  animation: breathe 1.4s ease-in-out infinite;
 }
 
 /* A nudge, for when the page needs to tug at the eye rather than beat. */
 @keyframes shake {
   0%,
-  88%,
   100% {
-    transform: translateX(0);
-  }
-  91% {
     transform: translateX(-4px);
   }
-  94% {
+  50% {
     transform: translateX(4px);
-  }
-  97% {
-    transform: translateX(-2px);
   }
 }
 
 .animate-shake {
-  animation: shake 2.4s ease-in-out infinite;
+  animation: shake 0.45s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-breathe,
   .animate-shake {
+    animation: none;
+  }
+}
+
+/* A steady blink, with no held frame at either end. */
+@keyframes blink-steady {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-blink-steady {
+  animation: blink-steady 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-blink-steady {
     animation: none;
   }
 }

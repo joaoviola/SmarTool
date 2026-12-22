@@ -282,6 +282,8 @@ export type VslPlayer = {
   videoId: string;
   settings: VslSettings;
   tracking: import("@/features/page-studio/pages").PageTracking;
+  /** Off takes the public link down without losing the player, its settings or its pixels. */
+  active: boolean;
   updatedAt: string;
 };
 

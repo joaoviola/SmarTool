@@ -597,10 +597,16 @@ export const pt = {
   "vsl.save": "Guardar",
   "vsl.saved": "VSL guardada",
   "vsl.saveFailed": "Não foi possível guardar.",
+  "vsl.live": "No ar",
+  "vsl.paused": "Fora do ar",
+  "vsl.liveHint":
+    "Fora do ar, o link devolve página não encontrada. A VSL e as definições ficam guardadas.",
   "vsl.copyLink": "Copiar link",
   "vsl.linkCopied": "Link copiado",
   "vsl.delete": "Apagar",
   "vsl.preview": "Pré-visualização",
+  "vsl.deviceDesktop": "Computador",
+  "vsl.deviceMobile": "Telemóvel",
   "vsl.previewHint": "É exatamente isto que o visitante vai ver.",
   "vsl.pixelsHint":
     "Os mesmos pixels do Construtor de Páginas. Guardam-se com a VSL quando carregar em Guardar.",

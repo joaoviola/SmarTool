@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Copy, Loader2, Plus, Save, Trash2, X } from "lucide-react";
+import { Copy, Loader2, Monitor, Plus, Save, Smartphone, Trash2, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,6 +69,8 @@ function VslBuilder() {
   const [settings, setSettings] = useState<VslSettings>(DEFAULT_SETTINGS);
   const [tracking, setTracking] = useState<PageTracking>(EMPTY_TRACKING);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [active, setActive] = useState(true);
 
   const current = data.players.find((player) => player.id === openId) ?? null;
 
@@ -79,6 +81,7 @@ function VslBuilder() {
     setVideo(current.videoId);
     setSettings(current.settings);
     setTracking(current.tracking);
+    setActive(current.active);
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const create = useMutation({
@@ -92,6 +95,7 @@ function VslBuilder() {
           video: "",
           settings: { ...DEFAULT_SETTINGS, mode: kind },
           tracking: EMPTY_TRACKING,
+          active: true,
         },
       });
       return row;
@@ -192,60 +196,104 @@ function VslBuilder() {
         {!openId ? (
           <p className="mt-8 text-sm text-muted-foreground">{t("vsl.empty")}</p>
         ) : (
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-            <Form
-              title={title}
-              video={video}
-              settings={settings}
-              onTitle={setTitle}
-              onVideo={setVideo}
-              onSet={set}
-            />
-
-            <div className="grid gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" disabled={save.isPending} onClick={() => save.mutate()}>
-                  {save.isPending ? (
-                    <Loader2 className="animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Save aria-hidden="true" />
-                  )}
-                  {t("vsl.save")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    void navigator.clipboard
-                      .writeText(publicUrl)
-                      .then(() => toast.success(t("vsl.linkCopied")));
-                  }}
-                >
-                  <Copy aria-hidden="true" />
-                  {t("vsl.copyLink")}
-                </Button>
-                <VslTracking tracking={tracking} onChange={setTracking} />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-destructive"
-                  onClick={() => setPendingDelete(openId)}
-                >
-                  <Trash2 aria-hidden="true" />
-                  {t("vsl.delete")}
-                </Button>
+          <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
+            {/* The live player, not a picture of it: YouTube will not play inside a sandbox. */}
+            <div className="order-first grid gap-3 rounded-2xl border border-border bg-secondary/30 p-4 xl:sticky xl:top-4 xl:order-last">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-1 rounded-full bg-background p-1">
+                  <button
+                    type="button"
+                    onClick={() => setDevice("desktop")}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors",
+                      device === "desktop"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Monitor className="size-3.5" aria-hidden="true" />
+                    {t("vsl.deviceDesktop")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDevice("mobile")}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors",
+                      device === "mobile"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Smartphone className="size-3.5" aria-hidden="true" />
+                    {t("vsl.deviceMobile")}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">{t("vsl.previewHint")}</p>
               </div>
-
-              {/* The live player, not a picture of it: YouTube will not play inside a sandbox. */}
-              <div className="overflow-hidden rounded-xl border border-border">
+              <div
+                className="mx-auto w-full overflow-hidden rounded-xl border border-border transition-[max-width] duration-300"
+                style={{ maxWidth: device === "mobile" ? "390px" : "100%" }}
+              >
                 <VslStage
-                  key={`${id}-${settings.mode}`}
+                  key={`${id}-${settings.mode}-${device}`}
                   videoId={id}
                   settings={settings}
                   storageId={openId}
                 />
               </div>
-              <p className="text-xs text-muted-foreground">{t("vsl.previewHint")}</p>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+              <Form
+                title={title}
+                video={video}
+                settings={settings}
+                onTitle={setTitle}
+                onVideo={setVideo}
+                onSet={set}
+              />
+
+              <div className="grid gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" disabled={save.isPending} onClick={() => save.mutate()}>
+                    {save.isPending ? (
+                      <Loader2 className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Save aria-hidden="true" />
+                    )}
+                    {t("vsl.save")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      void navigator.clipboard
+                        .writeText(publicUrl)
+                        .then(() => toast.success(t("vsl.linkCopied")));
+                    }}
+                  >
+                    <Copy aria-hidden="true" />
+                    {t("vsl.copyLink")}
+                  </Button>
+                  <VslTracking tracking={tracking} onChange={setTracking} />
+                  <label
+                    className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs font-bold"
+                    title={t("vsl.liveHint")}
+                  >
+                    <Switch checked={active} onCheckedChange={setActive} />
+                    {active ? t("vsl.live") : t("vsl.paused")}
+                  </label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="text-destructive"
+                    onClick={() => setPendingDelete(openId)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {t("vsl.delete")}
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -293,7 +341,7 @@ function Form({
   const page = settings.mode === "page";
 
   return (
-    <div className="grid gap-4 rounded-xl border border-border p-4">
+    <div className="grid gap-4 rounded-2xl border border-border p-5">
       <div className="grid gap-1.5">
         <Label htmlFor="vsl-title">{t("vsl.name")}</Label>
         <Input id="vsl-title" value={title} onChange={(e) => onTitle(e.target.value)} />
