@@ -199,6 +199,43 @@ export type Database = {
         }
         Relationships: []
       }
+      members: {
+        Row: {
+          active: boolean
+          created_at: string
+          email: string
+          max_funnels: number
+          max_pages: number
+          max_vsls: number
+          name: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          email: string
+          max_funnels?: number
+          max_pages?: number
+          max_vsls?: number
+          name?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          email?: string
+          max_funnels?: number
+          max_pages?: number
+          max_vsls?: number
+          name?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       vsl_players: {
         Row: {
           active: boolean

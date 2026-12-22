@@ -18,6 +18,7 @@ import { Route as AuthenticatedFunisRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/mapas'
 import { Route as AuthenticatedPaginasRouteImport } from './routes/_authenticated/paginas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedUtilizadoresRouteImport } from './routes/_authenticated/utilizadores'
 import { Route as AuthenticatedVslRouteImport } from './routes/_authenticated/vsl'
 import { Route as MTokenRouteImport } from './routes/m.$token'
 import { Route as VPlayerIdRouteImport } from './routes/v.$playerId'
@@ -69,6 +70,12 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedUtilizadoresRoute =
+  AuthenticatedUtilizadoresRouteImport.update({
+    id: '/utilizadores',
+    path: '/utilizadores',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedVslRoute = AuthenticatedVslRouteImport.update({
   id: '/vsl',
   path: '/vsl',
@@ -111,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/mapas': typeof AuthenticatedMapasRoute
   '/paginas': typeof AuthenticatedPaginasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
   '/v/$playerId': typeof VPlayerIdRoute
@@ -127,6 +135,7 @@ export interface FileRoutesByTo {
   '/mapas': typeof AuthenticatedMapasRoute
   '/paginas': typeof AuthenticatedPaginasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
   '/v/$playerId': typeof VPlayerIdRoute
@@ -145,6 +154,7 @@ export interface FileRoutesById {
   '/_authenticated/mapas': typeof AuthenticatedMapasRoute
   '/_authenticated/paginas': typeof AuthenticatedPaginasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/_authenticated/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
   '/v/$playerId': typeof VPlayerIdRoute
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/mapas'
     | '/paginas'
     | '/painel'
+    | '/utilizadores'
     | '/vsl'
     | '/m/$token'
     | '/v/$playerId'
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/mapas'
     | '/paginas'
     | '/painel'
+    | '/utilizadores'
     | '/vsl'
     | '/m/$token'
     | '/v/$playerId'
@@ -196,6 +208,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mapas'
     | '/_authenticated/paginas'
     | '/_authenticated/painel'
+    | '/_authenticated/utilizadores'
     | '/_authenticated/vsl'
     | '/m/$token'
     | '/v/$playerId'
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/utilizadores': {
+      id: '/_authenticated/utilizadores'
+      path: '/utilizadores'
+      fullPath: '/utilizadores'
+      preLoaderRoute: typeof AuthenticatedUtilizadoresRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vsl': {
       id: '/_authenticated/vsl'
       path: '/vsl'
@@ -329,6 +349,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMapasRoute: typeof AuthenticatedMapasRoute
   AuthenticatedPaginasRoute: typeof AuthenticatedPaginasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedUtilizadoresRoute: typeof AuthenticatedUtilizadoresRoute
   AuthenticatedVslRoute: typeof AuthenticatedVslRoute
   AuthenticatedFunilFunnelIdRoute: typeof AuthenticatedFunilFunnelIdRoute
   AuthenticatedMapaMapIdRoute: typeof AuthenticatedMapaMapIdRoute
@@ -341,6 +362,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMapasRoute: AuthenticatedMapasRoute,
   AuthenticatedPaginasRoute: AuthenticatedPaginasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedUtilizadoresRoute: AuthenticatedUtilizadoresRoute,
   AuthenticatedVslRoute: AuthenticatedVslRoute,
   AuthenticatedFunilFunnelIdRoute: AuthenticatedFunilFunnelIdRoute,
   AuthenticatedMapaMapIdRoute: AuthenticatedMapaMapIdRoute,

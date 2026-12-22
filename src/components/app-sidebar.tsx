@@ -1,5 +1,14 @@
 import { Link, useLocation, useRouteContext } from "@tanstack/react-router";
-import { Filter, Home, LayoutTemplate, LogOut, Network, PlayCircle, Settings2 } from "lucide-react";
+import {
+  Filter,
+  Home,
+  LayoutTemplate,
+  LogOut,
+  Network,
+  PlayCircle,
+  Settings2,
+  Users,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { WorkspaceAccent, WorkspaceLogo, WorkspaceMark } from "@/features/settings/workspace-brand";
@@ -36,6 +45,9 @@ function AppSidebar() {
     { to: "/funis", label: t("funnel.navLabel"), icon: Filter },
     { to: "/paginas", label: t("studio.navLabel"), icon: LayoutTemplate },
     { to: "/vsl", label: t("vsl.navLabel"), icon: PlayCircle },
+    // Only an admin can open it, and the page says so; hiding it from everyone else would
+    // mean asking the server on every render just to draw a menu.
+    { to: "/utilizadores", label: t("members.title"), icon: Users },
     { to: "/definicoes", label: t("nav.settings"), icon: Settings2 },
   ] as const;
 
