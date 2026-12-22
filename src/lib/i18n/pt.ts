@@ -570,6 +570,11 @@ export const pt = {
   "vsl.cta": "Botão",
   "vsl.ctaText": "Texto do botão",
   "vsl.ctaSeconds": "Aparece ao segundo",
+  "vsl.videoLength": "Duração do vídeo",
+  "vsl.videoLengthHint":
+    "Diz à barra de progresso quanto tempo tem o vídeo, para ela nunca chegar ao fim antes dele.",
+  "vsl.orderWarning":
+    "O botão aparece antes do contador. Para a urgência vir primeiro, dê ao botão um tempo maior do que o do contador.",
   "vsl.ctaHint":
     "Contado a partir do momento em que a página abre, não do vídeo. 0 mostra o botão logo.",
   "vsl.pageBlock": "A página",

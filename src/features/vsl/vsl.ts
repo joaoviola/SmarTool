@@ -153,6 +153,14 @@ export const vslSettingsSchema = z.object({
     .number()
     .catch(3)
     .transform((v) => Math.min(30, Math.max(0, v))),
+  /**
+   * How long the video runs, typed by the owner. The frame cannot be asked — a Drive video
+   * never answers at all — and the bar must never reach the end before the video does.
+   */
+  videoSeconds: z.coerce
+    .number()
+    .catch(0)
+    .transform((v) => Math.min(86400, Math.max(0, v))),
   /** A bar of the owner's own, since YouTube's is hidden with the rest of its interface. */
   progress: z.boolean().default(true),
   progressColour: z
@@ -217,6 +225,7 @@ export const DEFAULT_SETTINGS: VslSettings = {
   noticeText: "",
   fakeLoading: true,
   loadingSeconds: 3,
+  videoSeconds: 0,
   progress: true,
   progressColour: "#B4121B",
   ctaSeconds: 0,

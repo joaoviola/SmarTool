@@ -473,6 +473,38 @@ function Form({
       </Row>
 
       <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2 grid gap-1.5">
+          <Label>{t("vsl.videoLength")}</Label>
+          <div className="grid grid-cols-3 gap-3">
+            <Number
+              label={t("vsl.ctaHours")}
+              value={Math.floor(settings.videoSeconds / 3600)}
+              onChange={(value) =>
+                onSet({ videoSeconds: value * 3600 + (settings.videoSeconds % 3600) })
+              }
+            />
+            <Number
+              label={t("vsl.ctaMinutes")}
+              value={Math.floor((settings.videoSeconds % 3600) / 60)}
+              onChange={(value) =>
+                onSet({
+                  videoSeconds:
+                    Math.floor(settings.videoSeconds / 3600) * 3600 +
+                    value * 60 +
+                    (settings.videoSeconds % 60),
+                })
+              }
+            />
+            <Number
+              label={t("vsl.ctaRestSeconds")}
+              value={settings.videoSeconds % 60}
+              onChange={(value) =>
+                onSet({ videoSeconds: Math.floor(settings.videoSeconds / 60) * 60 + value })
+              }
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{t("vsl.videoLengthHint")}</p>
+        </div>
         <div className="grid gap-1.5">
           <Label htmlFor="vsl-colour">{t("vsl.colour")}</Label>
           <Input
@@ -556,6 +588,13 @@ function Form({
           />
         </div>
         <p className="text-xs text-muted-foreground">{t("vsl.ctaHint")}</p>
+        {settings.mode === "page" &&
+          settings.deadline > 0 &&
+          settings.ctaSeconds <= settings.deadlineAt && (
+            <p className="rounded-lg bg-secondary/60 p-2 text-xs font-semibold">
+              {t("vsl.orderWarning")}
+            </p>
+          )}
       </div>
 
       {page && (

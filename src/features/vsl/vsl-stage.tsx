@@ -1,4 +1,4 @@
-import { Eye, Pause, Play, VolumeX } from "lucide-react";
+import { Clock, Eye, Pause, Play, RotateCcw, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -227,6 +227,31 @@ export function VslStage({
     }, 250);
   };
 
+  /**
+   * Back to the beginning, by hand. Everything the owner wants to test again goes with it —
+   * the clock, the countdown and the button — because testing an offer that only appears once
+   * per browser means clearing site data between every try.
+   */
+  const replay = () => {
+    banked.current = 0;
+    since.current = Date.now();
+    setPlayed(0);
+    try {
+      if (storageId) {
+        window.localStorage.removeItem(`smartmind-vsl-played:${storageId}`);
+        window.localStorage.removeItem(`smartmind-vsl-at:${storageId}`);
+      }
+    } catch {
+      // The player works the same without it.
+    }
+    setResumeAt(0);
+    setPaused(false);
+    insist(() => {
+      send("seekTo", [0, true]);
+      send("playVideo");
+    });
+  };
+
   const tap = () => {
     if (muted) {
       setMuted(false);
@@ -299,7 +324,8 @@ export function VslStage({
     }, 250);
     return () => clearInterval(timer);
   }, [muted, paused]);
-  const fraction = state.total > 0 ? state.at / state.total : 0;
+  const length = settings.videoSeconds > 0 ? settings.videoSeconds : state.total;
+  const fraction = length > 0 ? Math.min(1, played / length) : 0;
   const percent = settings.smartProgress ? smartPercent(fraction) : fraction * 100;
   const showCta =
     started && Boolean(settings.ctaText && settings.ctaUrl) && played >= settings.ctaSeconds;
@@ -393,6 +419,19 @@ export function VslStage({
             allow="autoplay; encrypted-media; picture-in-picture"
           />
         )}
+        {!muted && (
+          <button
+            type="button"
+            onClick={replay}
+            aria-label="repetir do início"
+            title="Repetir do início"
+            className="absolute top-2 right-2 z-10 rounded-full p-2 text-white/80 transition-colors hover:text-white"
+            style={{ background: withAlpha(settings.barColour, settings.barOpacity) }}
+          >
+            <RotateCcw className="size-4" aria-hidden="true" />
+          </button>
+        )}
+
         {/* Swallows every click so nothing reaches YouTube's own interface. */}
         <button
           type="button"
@@ -511,7 +550,8 @@ export function VslStage({
       {/* The clock sits directly over the button it belongs to, not adrift further down. */}
       {clock && (
         <div className="mx-auto mt-6 max-w-md rounded-2xl bg-white/[0.07] p-4 text-center text-white">
-          <p className="text-xs font-bold tracking-[0.08em] uppercase opacity-75">
+          <p className="flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.08em] uppercase opacity-75">
+            <Clock className="size-[1.1em]" aria-hidden="true" />
             {settings.deadlineText || "A oferta fecha em"}
           </p>
           <p

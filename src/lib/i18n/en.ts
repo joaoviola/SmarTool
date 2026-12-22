@@ -568,6 +568,11 @@ export const en: Record<TranslationKey, string> = {
   "vsl.cta": "Button",
   "vsl.ctaText": "Button text",
   "vsl.ctaSeconds": "Appears at second",
+  "vsl.videoLength": "Video length",
+  "vsl.videoLengthHint":
+    "Tells the progress bar how long the video is, so it never reaches the end before the video does.",
+  "vsl.orderWarning":
+    "The button appears before the countdown. For urgency to come first, give the button a later time than the countdown.",
   "vsl.ctaHint": "Counted from the moment the page opens, not from the video. 0 shows it at once.",
   "vsl.pageBlock": "The page",
   "vsl.logo": "Logo link",
