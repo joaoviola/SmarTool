@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import type { QuizApi } from "./quiz-api";
+import { applyRealSocialIcons } from "./quiz-social-icons";
 
 /**
  * A aba inteira, montada pelo núcleo.
@@ -30,8 +31,13 @@ type App = { destroy: () => void; setTheme: (theme: string) => void; home: () =>
  * `aspect-ratio` e não conta para o tamanho natural da linha. Em "Objetos", com 70 desenhos,
  * cada linha caía de 141px para 29: via-se uma tira do topo de cada desenho e nome nenhum.
  * Com 14 desenhos — "Mulheres", "Redes sociais" — cabia tudo e por isso parecia bem.
+ *
+ * `color:#fff` nos desenhos: os logótipos das redes sociais são pintados com
+ * `currentColor` para o bloco de redes continuar a acertar nos seus três estilos, e dentro
+ * do quadrado da cor da marca têm de ser brancos. Nenhum outro desenho do núcleo usa
+ * `currentColor`, por isso a regra não apanha mais nada.
  */
-const PATCH_CSS = `.lgrid{grid-auto-rows:max-content}`;
+const PATCH_CSS = `.lgrid{grid-auto-rows:max-content}.qz-art svg{color:#fff}`;
 
 export function QuizApp({
   api,
@@ -57,6 +63,8 @@ export function QuizApp({
         mountQuizApp: (host: HTMLElement, options: Record<string, unknown>) => App;
       };
       if (cancelled || !host.current) return;
+      // Antes de montar: o núcleo lê os desenhos quando pinta, mas pinta logo a seguir.
+      applyRealSocialIcons();
 
       const bridge: Record<string, unknown> = {};
       for (const key of Object.keys(latest.current)) {

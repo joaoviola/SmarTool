@@ -92,6 +92,19 @@ declare module "*/core/site/runtime.js" {
   ): { destroy?: () => void; sid: string; vid: string };
 }
 
+declare module "*/core/shared/social.js" {
+  /**
+   * As redes que o quiz conhece. É um objecto de módulo e os desenhos são lidos no momento
+   * em que cada ícone é pintado, por isso a aplicação pode trocá-los antes de montar.
+   */
+  export const NETWORKS: Record<
+    string,
+    { name: string; color: string; sign: string; url: (handle: string) => string }
+  >;
+  export function networkSign(id: string, size?: number): string;
+  export function socialUrl(network: string, value: string): string;
+}
+
 declare module "*/core/site/pixels.js" {
   /**
    * Carrega os pixels do dono depois da autorização dos cookies e dispara os eventos.

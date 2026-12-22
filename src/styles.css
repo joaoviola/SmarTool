@@ -298,3 +298,16 @@
     animation: none;
   }
 }
+
+/*
+ * O quiz publicado desenha fora de um shadow root, por isso o remendo do construtor não lhe
+ * chega e tem de estar aqui também.
+ *
+ * Os logotipos das redes sociais sao pintados com `currentColor`, para o bloco de redes
+ * continuar certo nos seus tres estilos. Na biblioteca de ilustracoes o desenho vai dentro
+ * de um quadrado da cor da marca e ai tem de ser branco. Nenhum desenho do nucleo usa
+ * `currentColor`, por isso esta regra nao apanha mais nada.
+ */
+.qz-art svg {
+  color: #fff;
+}
