@@ -132,7 +132,7 @@ function VslBuilder() {
 
   return (
     <AppShell>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <main className="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-4xl font-extrabold tracking-[-0.045em] sm:text-5xl">
@@ -196,9 +196,9 @@ function VslBuilder() {
         {!openId ? (
           <p className="mt-8 text-sm text-muted-foreground">{t("vsl.empty")}</p>
         ) : (
-          <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
+          <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
             {/* The live player, not a picture of it: YouTube will not play inside a sandbox. */}
-            <div className="order-first grid gap-3 rounded-2xl border border-border bg-secondary/30 p-4 xl:sticky xl:top-4 xl:order-last">
+            <div className="order-first grid min-w-0 gap-3 rounded-2xl border border-border bg-secondary/30 p-5 xl:sticky xl:top-6 xl:order-last">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-1 rounded-full bg-background p-1">
                   <button
@@ -232,7 +232,7 @@ function VslBuilder() {
               </div>
               <div
                 className="mx-auto w-full overflow-hidden rounded-xl border border-border transition-[max-width] duration-300"
-                style={{ maxWidth: device === "mobile" ? "390px" : "100%" }}
+                style={{ maxWidth: device === "mobile" ? "400px" : "none" }}
               >
                 <VslStage
                   key={`${id}-${settings.mode}-${device}`}
@@ -243,7 +243,7 @@ function VslBuilder() {
               </div>
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+            <div className="grid min-w-0 gap-4">
               <Form
                 title={title}
                 video={video}
@@ -253,8 +253,8 @@ function VslBuilder() {
                 onSet={set}
               />
 
-              <div className="grid gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="order-first grid gap-3">
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-secondary/30 p-3">
                   <Button type="button" disabled={save.isPending} onClick={() => save.mutate()}>
                     {save.isPending ? (
                       <Loader2 className="animate-spin" aria-hidden="true" />
@@ -341,7 +341,7 @@ function Form({
   const page = settings.mode === "page";
 
   return (
-    <div className="grid gap-4 rounded-2xl border border-border p-5">
+    <div className="grid gap-5 rounded-2xl border border-border p-6">
       <div className="grid gap-1.5">
         <Label htmlFor="vsl-title">{t("vsl.name")}</Label>
         <Input id="vsl-title" value={title} onChange={(e) => onTitle(e.target.value)} />
