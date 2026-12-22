@@ -16,6 +16,23 @@ import type { QuizApi } from "./quiz-api";
 
 type App = { destroy: () => void; setTheme: (theme: string) => void; home: () => void };
 
+/**
+ * Os remendos de estilo que o núcleo precisa e nós não lhe podemos escrever lá dentro.
+ *
+ * Vão por `adoptedStyleSheets` do shadow root: o núcleo refaz o seu `<style>` a cada
+ * repintura, e um `<style>` nosso seria varrido com ele. As folhas adoptadas não são
+ * tocadas pelo `replaceChildren`, e entram depois das do shadow tree, por isso ganham com
+ * a mesma especificidade.
+ *
+ * `grid-auto-rows: max-content` na grelha da biblioteca de ilustrações. Sem isto, quando os
+ * desenhos não cabem na altura do diálogo o navegador encolhe as linhas em vez de as deixar
+ * rolar — e encolhe até ao mínimo, porque o quadrado do desenho ganha a altura por
+ * `aspect-ratio` e não conta para o tamanho natural da linha. Em "Objetos", com 70 desenhos,
+ * cada linha caía de 141px para 29: via-se uma tira do topo de cada desenho e nome nenhum.
+ * Com 14 desenhos — "Mulheres", "Redes sociais" — cabia tudo e por isso parecia bem.
+ */
+const PATCH_CSS = `.lgrid{grid-auto-rows:max-content}`;
+
 export function QuizApp({
   api,
   lang,
@@ -84,6 +101,13 @@ export function QuizApp({
           URL.revokeObjectURL(link.href);
         },
       });
+
+      const root = host.current.shadowRoot;
+      if (root) {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(PATCH_CSS);
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+      }
     })();
 
     return () => {
