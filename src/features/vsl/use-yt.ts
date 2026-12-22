@@ -95,14 +95,19 @@ export function useYouTube(frame: React.RefObject<HTMLIFrameElement | null>, vid
  * the two meet again at the end, so the bar never lies about being finished.
  */
 export function smartPercent(fraction: number): number {
-  // Fast, then slow, then fast again — the shape every good VSL bar has. The quick start
-  // says something is happening; the long slow middle is where the pitch lives and must not
-  // look like it is nearly over; the sprint at the end pulls them to the offer.
+  // A burst at the start, then alternating bursts and eases — never a flat stretch, because
+  // a bar that appears to stall is a bar the viewer stops believing. It runs well ahead of
+  // the real time the whole way, so a long video feels short, and still lands on 100% at the
+  // exact second the video ends.
   const points: [number, number][] = [
     [0, 0],
-    [0.08, 0.26],
-    [0.5, 0.52],
-    [0.85, 0.72],
+    [0.05, 0.24],
+    [0.15, 0.37],
+    [0.3, 0.54],
+    [0.45, 0.62],
+    [0.6, 0.76],
+    [0.75, 0.84],
+    [0.9, 0.94],
     [1, 1],
   ];
   const at = Math.min(1, Math.max(0, fraction));

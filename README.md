@@ -23,7 +23,8 @@ Um vídeo do YouTube ou do Google Drive dentro de uma moldura que não mostra na
 
 - Botão de compra que aparece ao minuto e segundo exatos que definir, contados a partir do momento em que a pessoa começa a ver
 - Contador de urgência com o seu próprio momento de entrada, por cima do botão
-- Barra de progresso que corre à frente do tempo real nos primeiros minutos
+- Barra de progresso falsa: corre à frente do tempo real do princípio ao fim, em arranques e abrandamentos alternados, sem nunca parecer parada — e chega aos 100% ao segundo exato em que o vídeo acaba
+- Botão de repetir que reinicia tudo: o relógio, o contador e o botão de compra
 - Sem avançar: recuar sobre o que já viu é permitido, saltar à frente não
 - Continua onde a pessoa parou, mesmo depois de fechar a página
 - Simulador de presença com a cidade real de quem está a ver
@@ -37,6 +38,26 @@ Marca branca: o seu nome, o seu logótipo, a sua cor em toda a aplicação. E mu
 ## Tecnologia
 
 TanStack Start · React 19 · TypeScript · Tailwind 4 · Supabase (Postgres + Auth + RLS) · Playwright · API da Anthropic
+
+---
+
+## Onde alojar: a escolha, antes de qualquer comando
+
+O SmarTool **não é um site de ficheiros**. É uma aplicação que corre Node em permanência, abre um navegador real para extrair páginas e fala com a Supabase do lado do servidor. Isso decide tudo o resto.
+
+| | Hospedagem partilhada (cPanel) | VPS | Vercel / Netlify |
+|---|---|---|---|
+| Funis com IA | sim, com sorte | **sim** | sim |
+| Construtor de VSL | sim | **sim** | sim |
+| Construtor de páginas | **não** | **sim** | **não** |
+| Processo sempre a correr | raramente permitido | **sim** | não se aplica |
+| Custo típico | 2–5 USD | 5–12 USD | grátis até certo ponto |
+
+**A recomendação: uma VPS de 4 GB.** Ronda os 6 a 12 dólares por mês e é a única opção onde as três ferramentas funcionam. O que a obriga é o construtor de páginas, que abre um Chromium verdadeiro para ler o site que lhe cola — e isso precisa de memória e de permissão para instalar bibliotecas de sistema que uma hospedagem partilhada não dá.
+
+Se o construtor de páginas não lhe interessa, a Vercel serve e é gratuita para começar. Perde a extração de páginas e o screenshot para HTML; o resto fica igual.
+
+Hospedagem partilhada é a opção que mais desilude. Está mais abaixo, com o que esperar.
 
 ---
 
@@ -137,6 +158,23 @@ sudo certbot --nginx -d o-seu-dominio.com
 ```
 
 O `client_max_body_size` é preciso para os screenshots de páginas inteiras, que passam facilmente dos 10 MB.
+
+---
+
+## Instalação em hospedagem partilhada (cPanel)
+
+Só vale a pena se o seu plano tiver **Setup Node.js App**. Sem isso não há nada a fazer: um plano de PHP puro não corre esta aplicação de forma nenhuma.
+
+E mesmo com Node, **o construtor de páginas não vai funcionar** — nenhuma hospedagem partilhada deixa instalar as bibliotecas de sistema que o Chromium exige. Os funis e as VSL funcionam.
+
+1. No cPanel, abra **Setup Node.js App** e crie uma aplicação: Node 20 ou superior, a pasta que quiser, o seu domínio.
+2. Construa o projeto **no seu computador** com `bun run build` — a hospedagem partilhada normalmente não tem memória para o fazer.
+3. Envie por FTP tudo menos `node_modules`. Inclua a pasta `.output`.
+4. De volta ao cPanel, ponha as variáveis em **Environment Variables**, uma a uma. **Não envie o ficheiro `.env`** — numa hospedagem partilhada ele fica legível a partir da web com demasiada facilidade.
+5. Em **Application Startup File**, aponte para `.output/server/index.mjs`.
+6. Carregue em **Run NPM Install** e depois em **Restart**.
+
+Se a aplicação cair sozinha de tempos a tempos, é o limite de memória do plano. Não há volta a dar a não ser mudar de plano — e nessa altura uma VPS custa o mesmo e faz tudo.
 
 ---
 

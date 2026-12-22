@@ -483,7 +483,7 @@ export function VslStage({
             }}
           >
             {loading && (
-              <div className="h-1.5 w-full bg-white/20">
+              <div className="h-2.5 w-full bg-white/20">
                 <span
                   className="block h-full"
                   style={{
@@ -495,7 +495,7 @@ export function VslStage({
               </div>
             )}
             {settings.progress && !loading && (
-              <div className="h-1.5 w-full bg-white/20">
+              <div className="h-2.5 w-full bg-white/20">
                 <span
                   className="block h-full transition-all duration-500"
                   style={{
