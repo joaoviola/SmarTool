@@ -236,6 +236,43 @@ export type Database = {
         }
         Relationships: []
       }
+      quiz_events: {
+        Row: {
+          at: string
+          block_id: string | null
+          data: Json
+          funnel_id: string
+          id: string
+          sid: string
+          step_id: string | null
+          type: string
+          vid: string
+        }
+        ComputedFields: never
+        Insert: {
+          at: string
+          block_id?: string | null
+          data?: Json
+          funnel_id: string
+          id: string
+          sid: string
+          step_id?: string | null
+          type: string
+          vid: string
+        }
+        Update: {
+          at?: string
+          block_id?: string | null
+          data?: Json
+          funnel_id?: string
+          id?: string
+          sid?: string
+          step_id?: string | null
+          type?: string
+          vid?: string
+        }
+        Relationships: []
+      }
       quiz_funnels: {
         Row: {
           created_at: string

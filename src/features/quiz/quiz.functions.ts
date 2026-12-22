@@ -141,3 +141,37 @@ export const publishQuizFunnel = createServerFn({ method: "POST" })
     const base = typeof window === "undefined" ? "" : window.location.origin;
     return { url: `${base}/q/${row.slug || row.id}` };
   });
+
+/** Até 4 MB: acima disso é uma fotografia que ninguém quis encolher, e o quiz fica lento. */
+const MAX_IMAGE = 4 * 1024 * 1024;
+
+export const uploadQuizImage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        name: z.string().max(200),
+        type: z.string().max(100),
+        bytes: z.array(z.number().int().min(0).max(255)).max(MAX_IMAGE),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<{ url: string }> => {
+    if (!data.type.startsWith("image/")) throw new Error("not-an-image");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Debaixo do identificador do dono: o nome do ficheiro vem do navegador e não pode
+    // decidir onde a coisa vai parar.
+    const ending = (data.name.split(".").pop() ?? "jpg").replace(/[^a-z0-9]/gi, "").slice(0, 5);
+    const path = `${context.userId}/${crypto.randomUUID()}.${ending || "jpg"}`;
+
+    const { error } = await supabaseAdmin.storage
+      .from("quiz-images")
+      .upload(path, new Uint8Array(data.bytes), { contentType: data.type, upsert: false });
+    if (error) {
+      console.error("uploadQuizImage failed", error);
+      throw new Error("Could not upload the image");
+    }
+    const { data: pub } = supabaseAdmin.storage.from("quiz-images").getPublicUrl(path);
+    return { url: pub.publicUrl };
+  });

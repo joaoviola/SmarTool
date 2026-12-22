@@ -5,6 +5,7 @@ import {
   listQuizFunnels,
   publishQuizFunnel,
   saveQuizFunnel,
+  uploadQuizImage,
 } from "./quiz.functions";
 
 /**
@@ -128,9 +129,18 @@ export function makeQuizApi(reload: () => void): QuizApi {
     saveOrder: async () => {},
     removeOrder: async () => {},
 
-    // As imagens ficam neste navegador até haver armazenamento; os vídeos esperam a
-    // ligação ao construtor de VSL.
-    uploadImage: async (file: File) => URL.createObjectURL(file),
+    // As imagens vão para o armazenamento, senão desapareciam ao fechar o separador e o
+    // quiz publicado ficava com buracos onde havia fotografias.
+    uploadImage: async (file: File) => {
+      const { url } = await uploadQuizImage({
+        data: {
+          name: file.name,
+          type: file.type,
+          bytes: Array.from(new Uint8Array(await file.arrayBuffer())),
+        },
+      });
+      return url;
+    },
     listVideos: async () => [],
   };
 }

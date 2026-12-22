@@ -22,6 +22,7 @@ import { Route as AuthenticatedQuizRouteImport } from './routes/_authenticated/q
 import { Route as AuthenticatedUtilizadoresRouteImport } from './routes/_authenticated/utilizadores'
 import { Route as AuthenticatedVslRouteImport } from './routes/_authenticated/vsl'
 import { Route as MTokenRouteImport } from './routes/m.$token'
+import { Route as QHandleRouteImport } from './routes/q.$handle'
 import { Route as VPlayerIdRouteImport } from './routes/v.$playerId'
 import { Route as AuthenticatedFunilFunnelIdRouteImport } from './routes/_authenticated/funil.$funnelId'
 import { Route as AuthenticatedMapaMapIdRouteImport } from './routes/_authenticated/mapa.$mapId'
@@ -92,6 +93,11 @@ const MTokenRoute = MTokenRouteImport.update({
   path: '/m/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QHandleRoute = QHandleRouteImport.update({
+  id: '/q/$handle',
+  path: '/q/$handle',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VPlayerIdRoute = VPlayerIdRouteImport.update({
   id: '/v/$playerId',
   path: '/v/$playerId',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
+  '/q/$handle': typeof QHandleRoute
   '/v/$playerId': typeof VPlayerIdRoute
   '/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
+  '/q/$handle': typeof QHandleRoute
   '/v/$playerId': typeof VPlayerIdRoute
   '/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/_authenticated/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/_authenticated/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
+  '/q/$handle': typeof QHandleRoute
   '/v/$playerId': typeof VPlayerIdRoute
   '/_authenticated/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/_authenticated/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/utilizadores'
     | '/vsl'
     | '/m/$token'
+    | '/q/$handle'
     | '/v/$playerId'
     | '/funil/$funnelId'
     | '/mapa/$mapId'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/utilizadores'
     | '/vsl'
     | '/m/$token'
+    | '/q/$handle'
     | '/v/$playerId'
     | '/funil/$funnelId'
     | '/mapa/$mapId'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/_authenticated/utilizadores'
     | '/_authenticated/vsl'
     | '/m/$token'
+    | '/q/$handle'
     | '/v/$playerId'
     | '/_authenticated/funil/$funnelId'
     | '/_authenticated/mapa/$mapId'
@@ -235,6 +247,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   MTokenRoute: typeof MTokenRoute
+  QHandleRoute: typeof QHandleRoute
   VPlayerIdRoute: typeof VPlayerIdRoute
 }
 
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/q/$handle': {
+      id: '/q/$handle'
+      path: '/q/$handle'
+      fullPath: '/q/$handle'
+      preLoaderRoute: typeof QHandleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v/$playerId': {
       id: '/v/$playerId'
       path: '/v/$playerId'
@@ -399,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   MTokenRoute: MTokenRoute,
+  QHandleRoute: QHandleRoute,
   VPlayerIdRoute: VPlayerIdRoute,
 }
 export const routeTree = rootRouteImport

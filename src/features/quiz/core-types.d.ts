@@ -38,3 +38,30 @@ declare module "*/core/client/app.js" {
     options: Record<string, unknown>,
   ): { destroy: () => void; setTheme: (theme: string) => void; home: () => void };
 }
+
+declare module "*/core/shared/publish.js" {
+  export function buildPage(
+    funnel: unknown,
+    options: {
+      runtimeUrl: string;
+      collectUrl: string;
+      couponUrl?: string;
+      ownHosts?: string[];
+      pageUrl?: string;
+    },
+  ): string;
+  export function publicFunnel(funnel: unknown): unknown;
+  export function embedCode(url: string, title?: string): string;
+}
+
+declare module "*/core/server/collect.js" {
+  export function cleanEvent(funnel: unknown, event: unknown, now?: number): unknown;
+}
+
+declare module "*/core/site/runtime.js" {
+  export function mountQuiz(
+    host: HTMLElement,
+    funnel: unknown,
+    options: Record<string, unknown>,
+  ): { destroy?: () => void };
+}
