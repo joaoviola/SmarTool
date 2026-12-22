@@ -39,3 +39,6 @@ dist-ssr
 # Segredos do stack Supabase local
 supabase/.temp/
 supabase/.branches/
+
+# Ferramenta externa que nao faz parte deste projeto
+.lovable/

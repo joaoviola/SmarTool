@@ -1,7 +1,7 @@
 /**
  * Where Supabase keeps the signed-in session.
  *
- * This replaces a broker that forwarded the session to the Lovable editor over postMessage.
+ * This replaces a broker that forwarded the session to an external editor over postMessage.
  * Outside that editor the broker already fell through to localStorage, so behaviour here is
  * unchanged for every real user of the app.
  */

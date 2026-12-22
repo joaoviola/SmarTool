@@ -42,6 +42,18 @@ import { VSL_KEY, vslListOptions } from "@/features/vsl/vsl.queries";
 import { useI18n } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
 
+const PHONES = {
+  "iPhone SE": { width: 375, height: 667, radius: 20, notch: false },
+  "iPhone 13 mini": { width: 375, height: 812, radius: 36, notch: true },
+  "iPhone 15": { width: 393, height: 852, radius: 44, notch: true },
+  "iPhone 15 Pro Max": { width: 430, height: 932, radius: 48, notch: true },
+  "iPhone 15 Pro": { width: 393, height: 852, radius: 44, notch: true },
+  "Galaxy S24": { width: 360, height: 780, radius: 28, notch: false },
+  "Pixel 8": { width: 412, height: 915, radius: 28, notch: false },
+} as const;
+type PhoneName = keyof typeof PHONES;
+const PHONE_NAMES = Object.keys(PHONES) as PhoneName[];
+
 /**
  * Construtor de VSL: a YouTube video with YouTube taken off it, either as a bare player to drop
  * into another page or as a finished page of its own, and a live preview of exactly what a
@@ -70,6 +82,7 @@ function VslBuilder() {
   const [tracking, setTracking] = useState<PageTracking>(EMPTY_TRACKING);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [phone, setPhone] = useState<PhoneName>("iPhone 15 Pro");
   const [active, setActive] = useState(true);
 
   const current = data.players.find((player) => player.id === openId) ?? null;
@@ -258,6 +271,19 @@ function VslBuilder() {
                     {t("vsl.deviceMobile")}
                   </button>
                 </div>
+                {device === "mobile" && (
+                  <select
+                    className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value as PhoneName)}
+                  >
+                    {PHONE_NAMES.map((name) => (
+                      <option key={name} value={name}>
+                        {name} — {PHONES[name].width}×{PHONES[name].height}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <p className="text-xs text-muted-foreground">{t("vsl.previewHint")}</p>
               </div>
               {/*
@@ -266,22 +292,32 @@ function VslBuilder() {
               */}
               <div
                 className={cn(
-                  "mx-auto w-full transition-all duration-300",
+                  "mx-auto transition-all duration-300",
                   device === "mobile"
-                    ? "max-w-[392px] rounded-[2.75rem] border-[10px] border-neutral-900 bg-neutral-900 p-0 shadow-2xl ring-1 ring-neutral-700"
-                    : "max-w-none overflow-hidden rounded-xl border border-border",
+                    ? "relative shrink-0 border-[12px] border-neutral-900 bg-neutral-900 shadow-2xl ring-1 ring-neutral-700"
+                    : "w-full max-w-none overflow-hidden rounded-xl border border-border",
                 )}
+                style={
+                  device === "mobile"
+                    ? { width: PHONES[phone].width + 24, borderRadius: PHONES[phone].radius + 12 }
+                    : undefined
+                }
               >
-                {device === "mobile" && (
-                  <div className="relative mx-auto h-6 w-full">
-                    <span className="absolute top-0 left-1/2 h-5 w-28 -translate-x-1/2 rounded-b-2xl bg-neutral-900" />
-                  </div>
+                {device === "mobile" && PHONES[phone].notch && (
+                  <span className="absolute top-0 left-1/2 z-20 h-6 w-28 -translate-x-1/2 rounded-b-2xl bg-neutral-900" />
                 )}
                 <div
-                  className={cn(
-                    "overflow-hidden",
-                    device === "mobile" ? "max-h-[640px] overflow-y-auto rounded-[2rem]" : "",
-                  )}
+                  className="overflow-hidden"
+                  style={
+                    device === "mobile"
+                      ? {
+                          width: PHONES[phone].width,
+                          height: PHONES[phone].height,
+                          overflowY: "auto",
+                          borderRadius: PHONES[phone].radius,
+                        }
+                      : undefined
+                  }
                 >
                   <VslStage
                     key={`${id}-${settings.mode}-${device}`}
