@@ -82,6 +82,8 @@ export const trackingSchema = z.object({
   clickEvent: z
     .enum([
       "none",
+      "PageView",
+      "ViewContent",
       "Purchase",
       "Lead",
       "CompleteRegistration",

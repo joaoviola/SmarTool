@@ -631,6 +631,14 @@ export const en: Record<TranslationKey, string> = {
   "vsl.headlineColour": "Headline colour",
   "vsl.subheadColour": "Description colour",
   "vsl.urgentColour": "Colour as time runs out",
+  "vsl.urgentEffect": "Effect as time runs out",
+  "vsl.effectHeartbeat": "Heartbeat — two beats and a rest",
+  "vsl.effectBreathe": "Breathe — swells and returns, slowly",
+  "vsl.effectBlink": "Blink — fades and returns",
+  "vsl.effectShake": "Shake — an occasional tug",
+  "vsl.effectNone": "None — only the colour change",
+  "vsl.urgentHint":
+    "Counts the seconds left on the countdown. Without one, counts the seconds left of the video.",
   "vsl.urgentFrom": "Urgency starts at (seconds from the end)",
   "vsl.markHint":
     "In the description: *a word between asterisks* is highlighted, and every Enter becomes a line break on the page.",

@@ -160,6 +160,8 @@ export function VslTracking({
           >
             <option value="none">{t("studio.clickEventNone")}</option>
             <option value="Purchase">Purchase — compra</option>
+            <option value="ViewContent">ViewContent — viu o conteúdo</option>
+            <option value="PageView">PageView — visita</option>
             <option value="InitiateCheckout">InitiateCheckout — início de checkout</option>
             <option value="AddToCart">AddToCart — adicionar ao carrinho</option>
             <option value="Lead">Lead — contacto interessado</option>

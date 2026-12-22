@@ -243,3 +243,47 @@
     animation: none;
   }
 }
+
+/* The slow swell: fills and comes back, without the jolt of a heartbeat. */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+.animate-breathe {
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+/* A nudge, for when the page needs to tug at the eye rather than beat. */
+@keyframes shake {
+  0%,
+  88%,
+  100% {
+    transform: translateX(0);
+  }
+  91% {
+    transform: translateX(-4px);
+  }
+  94% {
+    transform: translateX(4px);
+  }
+  97% {
+    transform: translateX(-2px);
+  }
+}
+
+.animate-shake {
+  animation: shake 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-breathe,
+  .animate-shake {
+    animation: none;
+  }
+}

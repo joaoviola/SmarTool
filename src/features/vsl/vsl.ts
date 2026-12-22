@@ -190,6 +190,8 @@ export const vslSettingsSchema = z.object({
     .string()
     .catch("#DC2626")
     .transform((v) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : "#DC2626")),
+  /** Which way the countdown and the button move once the urgency starts. */
+  urgentEffect: z.enum(["heartbeat", "breathe", "blink", "shake", "none"]).catch("heartbeat"),
   /** How many seconds from the end the urgency begins. */
   urgentFrom: z.coerce
     .number()
@@ -265,6 +267,7 @@ export const DEFAULT_SETTINGS: VslSettings = {
   progress: true,
   progressColour: "#B4121B",
   urgentColour: "#DC2626",
+  urgentEffect: "heartbeat",
   urgentFrom: 60,
   endText: "",
   ctaSeconds: 0,

@@ -500,7 +500,6 @@ function Form({
             />
           </div>
           <p className="text-xs text-muted-foreground">{t("vsl.videoLengthHint")}</p>
-          <p className="col-span-2 text-xs text-muted-foreground">{t("vsl.markHint")}</p>
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="vsl-colour">{t("vsl.colour")}</Label>
@@ -528,6 +527,22 @@ function Form({
             value={settings.urgentFrom}
             onChange={(value) => onSet({ urgentFrom: value })}
           />
+        </div>
+        <div className="col-span-2 grid gap-1.5">
+          <Label htmlFor="vsl-effect">{t("vsl.urgentEffect")}</Label>
+          <select
+            id="vsl-effect"
+            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+            value={settings.urgentEffect}
+            onChange={(e) => onSet({ urgentEffect: e.target.value as VslSettings["urgentEffect"] })}
+          >
+            <option value="heartbeat">{t("vsl.effectHeartbeat")}</option>
+            <option value="breathe">{t("vsl.effectBreathe")}</option>
+            <option value="blink">{t("vsl.effectBlink")}</option>
+            <option value="shake">{t("vsl.effectShake")}</option>
+            <option value="none">{t("vsl.effectNone")}</option>
+          </select>
+          <p className="text-xs text-muted-foreground">{t("vsl.urgentHint")}</p>
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="vsl-mark">{t("vsl.markColour")}</Label>
@@ -669,11 +684,12 @@ function Form({
             onChange={(e) => onSet({ headline: e.target.value })}
           />
           <Textarea
-            rows={2}
+            rows={3}
             value={settings.subhead}
             placeholder={t("vsl.subhead")}
             onChange={(e) => onSet({ subhead: e.target.value })}
           />
+          <p className="text-xs text-muted-foreground">{t("vsl.markHint")}</p>
           <Textarea
             rows={4}
             value={settings.offer}

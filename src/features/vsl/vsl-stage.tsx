@@ -29,6 +29,14 @@ function visitorCity(): string {
 }
 
 /** A word the owner wrapped in *asterisks*, picked out of a line of plain text. */
+const URGENT_EFFECT: Record<string, string> = {
+  heartbeat: "animate-heartbeat",
+  breathe: "animate-breathe",
+  blink: "animate-pulse",
+  shake: "animate-shake",
+  none: "",
+};
+
 function marked(text: string, colour: string) {
   return text.split(/(\*[^*\n]+\*)/g).map((piece, index) =>
     piece.startsWith("*") && piece.endsWith("*") && piece.length > 2 ? (
@@ -47,7 +55,7 @@ function withAlpha(hex: string, percent: number): string {
   return `${hex}${step.toString(16).padStart(2, "0")}`;
 }
 
-function useCountdown(seconds: number): string | null {
+function useCountdown(seconds: number): { text: string | null; left: number } {
   const [left, setLeft] = useState<number | null>(null);
 
   useEffect(() => {
@@ -61,13 +69,14 @@ function useCountdown(seconds: number): string | null {
     return () => clearInterval(timer);
   }, [seconds]);
 
-  if (left === null) return null;
+  if (left === null) return { text: null, left: 0 };
   const pad = (value: number) => String(value).padStart(2, "0");
-  return [
+  const text = [
     pad(Math.floor(left / 3_600_000)),
     pad(Math.floor((left % 3_600_000) / 60_000)),
     pad(Math.floor((left % 60_000) / 1000)),
   ].join(":");
+  return { text, left: Math.floor(left / 1000) };
 }
 
 function useWatchers(on: boolean, from: number, to: number): number {
@@ -121,7 +130,8 @@ export function VslStage({
   // restored from the last visit, so neither of these is taken back by a reload.
   const started = !muted || played > 0;
   const showClock = page && settings.deadline > 0 && started && played >= settings.deadlineAt;
-  const clock = useCountdown(showClock ? settings.deadline : 0);
+  const countdown = useCountdown(showClock ? settings.deadline : 0);
+  const clock = countdown.text;
   const watching = useWatchers(
     page && settings.watchers,
     settings.watchersFrom,
@@ -160,8 +170,15 @@ export function VslStage({
   const ended = length > 0 && played >= length;
   // The last stretch, where the countdown and the button take on the second colour and start
   // beating. Without a stated length there is no "almost over" to know about.
-  const urgent =
-    length > 0 && !ended && played >= Math.max(0, length - settings.urgentFrom) && played > 0;
+  const urgentByClock =
+    settings.deadline > 0 && clock !== null && countdown.left <= settings.urgentFrom;
+  const urgentByVideo =
+    settings.deadline === 0 &&
+    length > 0 &&
+    !ended &&
+    played > 0 &&
+    played >= Math.max(0, length - settings.urgentFrom);
+  const urgent = urgentByClock || urgentByVideo;
 
   const hazy = muted || paused || ended;
   const crop = {
@@ -389,7 +406,7 @@ export function VslStage({
       style={{ background: settings.background }}
     >
       {page && (
-        <div className="mx-auto max-w-5xl px-4 pt-8 pb-1 text-center text-white sm:pt-10">
+        <div className="mx-auto max-w-5xl px-4 pt-12 pb-1 text-center text-white sm:pt-16">
           {settings.logoUrl ? (
             <img src={settings.logoUrl} alt="" className="mx-auto mb-3 max-h-13 object-contain" />
           ) : (
@@ -419,13 +436,13 @@ export function VslStage({
             </p>
           )}
           {settings.watchers && (
-            <p className="mx-auto mt-2.5 mb-3 flex w-fit items-center gap-2 text-sm font-semibold">
+            <p className="mx-auto mt-2.5 mb-3 flex w-fit max-w-full items-baseline justify-center gap-1.5 text-[clamp(0.8rem,2.6vw,0.95rem)] font-semibold">
               <Eye
-                className="size-[1.15em] shrink-0 animate-pulse"
+                className="size-[1.1em] shrink-0 translate-y-[0.1em] animate-pulse"
                 style={{ color: settings.cityColour }}
                 aria-hidden="true"
               />
-              <span>
+              <span className="text-balance">
                 {watching} pessoas também estão a assistir agora
                 {city && (
                   <>
@@ -478,7 +495,7 @@ export function VslStage({
             onClick={replay}
             aria-label="repetir do início"
             title="Repetir do início"
-            className="absolute top-2 right-2 z-10 rounded-full p-2 text-white/80 transition-colors hover:text-white"
+            className="absolute top-2 right-2 z-30 rounded-full p-2 text-white/90 transition-colors hover:text-white"
             style={{ background: withAlpha(settings.barColour, settings.barOpacity) }}
           >
             <RotateCcw className="size-4" aria-hidden="true" />
@@ -603,8 +620,8 @@ export function VslStage({
       {clock && (
         <div
           className={cn(
-            "mx-auto mt-4 max-w-md px-4 py-2 text-center text-white",
-            urgent && "animate-heartbeat",
+            "mx-auto mt-2 max-w-md px-4 py-0.5 text-center text-white",
+            urgent && URGENT_EFFECT[settings.urgentEffect],
           )}
         >
           <p className="flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.08em] uppercase opacity-75">
@@ -612,7 +629,7 @@ export function VslStage({
             {settings.deadlineText || "A oferta fecha em"}
           </p>
           <p
-            className="mt-2 text-[clamp(1.6rem,5vw,2.4rem)] font-extrabold tabular-nums transition-colors duration-700"
+            className="mt-0.5 text-[clamp(1.7rem,5.5vw,2.5rem)] font-extrabold tabular-nums transition-colors duration-700"
             style={{ color: urgent ? settings.urgentColour : settings.progressColour }}
           >
             {clock}
@@ -621,14 +638,14 @@ export function VslStage({
       )}
 
       {showCta && (
-        <div className="flex justify-center px-6 pt-3 pb-5">
+        <div className="flex justify-center px-6 pt-2 pb-5">
           <a
             href={settings.ctaUrl}
             rel="noopener"
             onClick={() => onCtaClick?.()}
             className={cn(
               "rounded-[10px] px-8 py-4 text-[17px] font-extrabold text-white transition-colors duration-700",
-              urgent && "animate-heartbeat",
+              urgent && URGENT_EFFECT[settings.urgentEffect],
             )}
             style={{ background: urgent ? settings.urgentColour : settings.progressColour }}
           >

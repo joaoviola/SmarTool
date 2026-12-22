@@ -634,6 +634,14 @@ export const pt = {
   "vsl.headlineColour": "Cor do título",
   "vsl.subheadColour": "Cor da descrição",
   "vsl.urgentColour": "Cor ao acabar o tempo",
+  "vsl.urgentEffect": "Efeito quando o tempo acaba",
+  "vsl.effectHeartbeat": "Batida de coração — duas pulsações e descanso",
+  "vsl.effectBreathe": "Respiração — enche e volta, devagar",
+  "vsl.effectBlink": "Piscar — desvanece e volta",
+  "vsl.effectShake": "Sacudir — um puxão de vez em quando",
+  "vsl.effectNone": "Nenhum — só a mudança de cor",
+  "vsl.urgentHint":
+    "Conta os segundos que faltam ao contador. Sem contador, conta os que faltam ao vídeo.",
   "vsl.urgentFrom": "Urgência começa a (segundos do fim)",
   "vsl.markHint":
     "Na descrição: *palavra entre asteriscos* fica destacada, e cada Enter vira uma quebra de linha na página.",
