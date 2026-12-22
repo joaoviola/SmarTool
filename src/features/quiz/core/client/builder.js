@@ -1,17 +1,24 @@
 // The builder: phone editor, flow map, design, contacts, results and settings, in one element.
 // Plain JavaScript in a shadow root, so it drops into React, Vue, Angular or a plain page unchanged.
-import { h, renderBlock, topBar, applyTheme, mountQuiz, rich, QUIZ_CSS } from '../site/runtime.js';
-import { newState, stepById, isChoice, uid, firstStep } from '../shared/engine.js';
-import { CATALOG, CATEGORIES, newBlock, newStep, variables, preflight, validTrackingId, FONTS } from '../shared/schema.js';
+import { h, renderBlock, topBar, applyTheme, mountQuiz, rich, stillCtx, QUIZ_CSS } from '../site/runtime.js';
+import { stepById, isChoice, uid, firstStep } from '../shared/engine.js';
+import { CATALOG, CATEGORIES, newBlock, newStep, variables, preflight, validTrackingId, validEvent, migrate, FONTS, EVENTS, MOMENTS } from '../shared/schema.js';
 import { ports, setTarget, edges, reachable, autoLayout, removeStep, duplicateStep, cloneBlock, progress } from '../shared/flow.js';
-import { summarize, leadsFrom, toCsv } from '../shared/analytics.js';
+import { summarize, leadsFrom, withFollowUp, toCsv, STATUSES } from '../shared/analytics.js';
 import { parseVideo } from '../shared/video.js';
+import { NETWORKS } from '../shared/social.js';
 import { translator } from '../shared/i18n.js';
 import { embedCode } from '../shared/publish.js';
 import { icon } from './icons.js';
+import { formatBar } from './toolbar.js';
+import { stripMarks } from '../shared/format.js';
+import { ordersView } from './orders.js';
+import { hasShop, money } from '../shared/shop.js';
+import { ordersFrom } from '../shared/analytics.js';
+import { openLibrary, checkLogo } from './library.js';
 import { BUILDER_CSS } from './style.js';
 
-const VIEWS = ['build', 'flow', 'design', 'leads', 'results', 'settings'];
+const VIEWS = ['build', 'flow', 'design', 'orders', 'leads', 'results', 'settings'];
 const OPS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'empty', 'filled'];
 const debounce = (fn, ms) => { let id; const f = () => { clearTimeout(id); id = setTimeout(fn, ms); }; f.now = () => { clearTimeout(id); return fn(); }; return f; };
 
@@ -25,14 +32,22 @@ const debounce = (fn, ms) => { let id; const f = () => { clearTimeout(id); id = 
  *  loadEvents()                 Promise<events> for results and contacts. Asked again every 5 s while one of them is open
  *  onPublish(funnel)            Promise<{ url }>
  *  uploadImage(file)            Promise<url>
- *  listVideos()                 Promise<[{ title, url }]> from the host's VSL builder
+ *  listVideos()                 Promise<[{ title, url, unlock?, vertical?, poster? }]> from the host's VSL builder. unlock: second when its button appears
  *  ownHosts                     hosts of the host's VSL player
+ *  resolveVideo(link)           optional: { kind: 'file' | 'embed', src, provider, origin? } for links only the host understands
  *  download(name, text)         how the host saves a file
  *  onEvent(event)               events of the Test window (normally ignored)
+ *  onBack()                     shows a "back to all quizzes" button
+ *  loadContacts()               Promise<{ [key]: { status, note, removed } }>, the owner's follow-up of each contact
+ *  saveContact(key, patch), removeContact(key)
+ *  loadOrders()                 Promise<{ [number]: { status, note, invoice, removed } }>, the owner's follow-up of each order
+ *  saveOrder(number, patch), removeOrder(number)
+ *  saveFile(file)               optional: how the host saves a PDF. Resolve a message to show, or nothing
+ *  secrets                      { status(): Promise<{ 'meta:123': '1a2b' }>, save(channel, id, token), remove(channel, id), test(channel, id, testCode): Promise<{ ok, message }> }
  */
 export function mountBuilder(host, o) {
   const t = translator(o.lang, o.words), root = host.shadowRoot || host.attachShadow({ mode: 'open' }), $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
-  let F = structuredClone(o.funnel), view = o.view || 'build', stepId = firstStep(F).id, blockId = null, alive = true;
+  let F = migrate(structuredClone(o.funnel)), view = o.view || 'build', stepId = firstStep(F).id, blockId = null, alive = true;
   let undo = [], redo = [], mark = JSON.stringify(F), lastKey = '', lastAt = 0, range = 7, cam = null, videos = [], events = [], drag = null, panel = '', dirty = false, saving = false;
   if (o.theme) host.dataset.theme = o.theme;
   o.listVideos?.().then((v) => { videos = v; }).catch(() => {});
@@ -61,6 +76,7 @@ export function mountBuilder(host, o) {
     if (!block()) blockId = null;
     save(); draw();
   }
+  const video_ = (s) => o.resolveVideo?.(s) || parseVideo(s, { ownHosts: o.ownHosts });
   const step = () => stepById(F, stepId), block = () => step()?.blocks.find((b) => b.id === blockId);
   const marks = () => { const u = $('[data-u]'), r = $('[data-r]'); if (u) { u.disabled = !undo.length; r.disabled = !redo.length; } };
   const ib = (name, label, onclick, extra = {}) => h('button', { type: 'button', class: 'ib', title: label, 'aria-label': label, onclick, html: icon(name, extra.size || 19), ...extra.attrs });
@@ -69,7 +85,7 @@ export function mountBuilder(host, o) {
   // ------------------------------------------------------------ shell
   const body = h('div', { class: 'view' }), app = h('div', { class: 'app' });
   root.replaceChildren(h('style', null, BUILDER_CSS + QUIZ_CSS), app);
-  app.append(h('div', { class: 'bar' },
+  app.append(h('div', { class: 'bar' }, o.onBack ? ib('back', t('h.back'), async () => { await save.now(); o.onBack(); }) : null,
     h('input', { class: 'name', 'aria-label': t('x.title'), value: F.name, oninput: (e) => { F.name = e.target.value; commit('name'); } }),
     ib('undo', t('a.undo'), () => travel(undo, redo), { attrs: { 'data-u': '' } }), ib('redo', t('a.redo'), () => travel(redo, undo), { attrs: { 'data-r': '' } }),
     h('div', { class: 'tabs', role: 'tablist' }, VIEWS.map((v) => h('button', { type: 'button', role: 'tab', 'data-v': v, onclick: () => setView(v) }, t('v.' + v)))),
@@ -80,17 +96,20 @@ export function mountBuilder(host, o) {
     if (!alive) return;
     stopPoll();
     $('.name').value = F.name; marks();
-    $$('[data-v]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === view)));
-    ({ build: drawBuild, flow: drawFlow, design: drawDesign, leads: drawLeads, results: drawResults, settings: drawSettings })[view]();
+    const shop = hasShop(F); if (view === 'orders' && !shop) view = 'build';
+    $$('[data-v]').forEach((b) => { b.setAttribute('aria-selected', String(b.dataset.v === view)); if (b.dataset.v === 'orders') b.hidden = !shop; });
+    ({ build: drawBuild, flow: drawFlow, design: drawDesign, leads: drawLeads, orders: drawOrders, results: drawResults, settings: drawSettings })[view]();
   }
 
   // ------------------------------------------------------------ dragging (mouse, pen and finger)
   // what: { kind: 'new', type } | { kind: 'move', id } | { kind: 'step', id }
   function startDrag(e, what, label, ic, cat, tap) {
     if (e.button) return;
-    e.preventDefault(); e.stopPropagation();
-    const x0 = e.clientX, y0 = e.clientY; let ghost, spot, scroll;
+    // With a finger the list must still scroll, so a component is picked up by holding it for a moment.
+    const touch = e.pointerType === 'touch' && what.kind === 'new'; let ready = !touch; if (!touch) e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, y0 = e.clientY; let ghost, spot, scroll; const hold = touch && setTimeout(() => { ready = holding = true; navigator.vibrate?.(12); }, 260);
     const move = (ev) => {
+      if (!ready) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 9) { spot = null; end({ type: 'pointercancel' }); } return; }
       if (!ghost) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
         ghost = h('div', { class: 'ghost', 'data-c': cat }, h('span', { class: 'tile', html: icon(ic, 20) }), label); app.append(ghost); drag = what; $$('.side.open').forEach((s) => { if (what.kind === 'new') s.classList.remove('open'); });
@@ -102,12 +121,21 @@ export function mountBuilder(host, o) {
     };
     const end = (ev) => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); removeEventListener('keydown', esc, true);
-      clearInterval(scroll); clearDrop(); ghost?.remove(); drag = null;
+      clearTimeout(hold); holding = false; clearInterval(scroll); clearDrop(); ghost?.remove(); drag = null;
       if (!ghost) { if (ev.type === 'pointerup') tap?.(); return; }
       if (ev.type === 'pointerup' && spot) spot.go();
     };
     const esc = (ev) => { if (ev.key === 'Escape') { spot = null; end(ev); } };
     addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('keydown', esc, true);
+  }
+  let holding = false; app.addEventListener('touchmove', (e) => { if (holding) e.preventDefault(); }, { passive: false });
+  // Pull the page with the mouse, like a map. A short click still selects the component under it.
+  function pull(e) {
+    if (e.button || e.pointerType !== 'mouse' || e.target.closest('.tools,input,textarea,select,a')) return;
+    const st = e.currentTarget, y0 = e.clientY, top = st.scrollTop; let on = false;
+    const move = (ev) => { if (!on && Math.abs(ev.clientY - y0) < 6) return; if (!on) { on = true; st.classList.add('pull'); } st.scrollTop = top - (ev.clientY - y0); };
+    const end = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); st.classList.remove('pull'); if (on) { const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; app.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => app.removeEventListener('click', stop, { capture: true }), 60); } };
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   }
   const clearDrop = () => { $$('.line').forEach((l) => l.remove()); $$('.into').forEach((n) => n.classList.remove('into')); };
   function findDrop(x, y, what) {
@@ -149,14 +177,14 @@ export function mountBuilder(host, o) {
         h('button', { type: 'button', class: 's', onclick: () => { stepId = s.id; blockId = null; draw(); } }, s.title || '…'), h('span', { class: 'n' }, s.blocks.length)))),
       h('div', { class: 'sec' }, t('fl.components')), palette((type) => { addBlock(type); panel = 'edit'; draw(); $('.ed.on')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }));
     const right = h('aside', { class: 'side r' + (panel === 'edit' ? ' open' : '') });
-    const stage = h('div', { class: 'stage', onclick: (e) => { if (!e.target.closest('.ed') && blockId) { blockId = null; draw(); } } }, phone());
+    const stage = h('div', { class: 'stage', tabindex: -1, onpointerdown: pull, onclick: (e) => { if (!e.target.closest('.ed') && blockId) { blockId = null; draw(); } } }, phone());
     body.replaceChildren(h('div', { class: 'build' }, left_, stage, right, h('div', { class: 'menu' }, bt(t('fl.components'), () => toggle('add'), '', 'plus'), bt(t('v.settings'), () => toggle('edit'), '', 'slider'))));
     stage.scrollTop = scroll || 0; left_.scrollTop = left || 0;
     drawProps(right);
   }
   const toggle = (p) => { panel = panel === p ? '' : p; $('.build .side:not(.r)').classList.toggle('open', panel === 'add'); $('.build .side.r').classList.toggle('open', panel === 'edit'); };
   // In the editor a variable shows by its name, so nobody wonders where the text went.
-  const editCtx = () => ({ t, edit: true, vars: editorVars(), state: { ...newState(F), stepId }, resolveVideo: (s) => parseVideo(s, { ownHosts: o.ownHosts }), choose() {}, answer() {}, field() {}, press() {}, watch() {}, onWatch() {}, later() {}, listen() {}, clock() {}, deadline: (_id, ms) => Date.now() + ms });
+  const editCtx = () => stillCtx(F, t, editorVars(), { resolveVideo: (s) => video_(s) });
   function editable(b) {
     const ctx = editCtx();
     const el = h('div', { class: 'ed' + (b.width === 50 ? ' half' : '') + (b.id === blockId ? ' on' : ''), 'data-id': b.id, tabindex: 0, role: 'button', 'aria-label': t('b.' + b.type), onclick: (e) => { e.stopPropagation(); if (blockId !== b.id) { blockId = b.id; panel = innerNarrow() ? 'edit' : panel; drawBuild(true); } }, onkeydown: (e) => { if (e.target !== el) return; if (e.key === 'Enter') { blockId = b.id; drawBuild(true); } if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); drop(b); } if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); shift(b, e.key === 'ArrowUp' ? -1 : 1); } } }, renderBlock(ctx, b));
@@ -189,16 +217,17 @@ export function mountBuilder(host, o) {
   const switcher = (label, value, on) => h('label', { class: 'tg' }, label, h('input', { type: 'checkbox', role: 'switch', checked: !!value, onchange: (e) => on(e.target.checked) }));
 
   function imageInput(value, on) {
-    const wrap = h('div', { class: 'row' }, input(/^data:/.test(value) ? '' : value, (v) => on(v.trim()), { placeholder: 'https://', label: t('f.image') }));
+    const wrap = h('div', { class: 'row' }, input(/^(data|art):/.test(value) ? '' : value, (v) => on(v.trim()), { placeholder: 'https://', label: t('f.image') }));
+    wrap.append(ib('library', t('a.library'), () => openLibrary({ t, dialog, value, pick: (v) => { on(v); drawBuildOrDesign(); } })));
     if (o.uploadImage) { const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: true, onchange: async (e) => { const f = e.target.files[0]; if (!f) return; say('s.saving'); try { on(await o.uploadImage(f)); say(''); drawBuildOrDesign(); } catch { say('s.failed', true); } } }); wrap.append(file, ib('image', t('a.upload'), () => file.click())); }
     if (value) wrap.append(ib('trash', t('a.delete'), () => { on(''); drawBuildOrDesign(); }));
     return wrap;
   }
   const drawBuildOrDesign = () => (view === 'design' ? drawDesign() : drawBuild(true));
-  function videoInput(value, on) {
-    const note = h('span', { class: 'warn' }), test_ = (v) => { note.textContent = v && !parseVideo(v, { ownHosts: o.ownHosts }) ? t('p.badVideo') : ''; }; test_(value);
+  function videoInput(value, on, whole) {
+    const note = h('span', { class: 'warn' }), test_ = (v) => { note.textContent = v && !video_(v) ? t('p.badVideo') : ''; }; test_(value);
     const box = input(value, (v) => { test_(v); on(v.trim()); }, { placeholder: 'YouTube, Vimeo, VSL, .mp4', label: t('f.src') });
-    return h('div', null, videos.length ? h('div', { style: { 'margin-bottom': '6px' } }, select(videos.some((v) => v.url === value) ? value : '', [['', t('p.myVideos')], ...videos.map((v) => [v.url, v.title])], (v) => { if (v) { box.value = v; test_(v); on(v); } }, t('p.myVideos'))) : null, box, note);
+    return h('div', null, videos.length ? h('div', { style: { 'margin-bottom': '6px' } }, select(videos.some((v) => v.url === value) ? value : '', [['', t('p.myVideos')], ...videos.map((v) => [v.url, v.title])], (v) => { if (v) { box.value = v; test_(v); on(v); whole?.(videos.find((x) => x.url === v)); } }, t('p.myVideos'))) : null, box, note);
   }
   function targetInput(value, on, { own = false } = {}) {
     const wrap = h('div', { class: 'tgt' }), redraw = (v) => { on(v); value = v; paint(); };
@@ -225,49 +254,62 @@ export function mountBuilder(host, o) {
   function items(list, spec, on, open) {
     const wrap = h('div'); let opened = open ?? -1;
     const paint = () => wrap.replaceChildren(...list.map((it, i) => {
-      const name = h('span', null, [it.emoji, it.label || it.text || it.name || it.q || it.value || `${i + 1}`].filter(Boolean).join(' '));
+      const name = h('span', null, [it.emoji, stripMarks(it.label) || it.name || it.code || stripMarks(it.text) || it.q || it.value || NETWORKS[it.network]?.name || `${i + 1}`].filter(Boolean).join(' '));
       const d = h('details', { class: 'it', open: opened === i }, h('summary', null, name, ib('up', t('a.up'), (e) => { e.preventDefault(); if (i) { list.splice(i - 1, 0, list.splice(i, 1)[0]); opened = -1; on(); paint(); } }, { size: 15 }), ib('down', t('a.down'), (e) => { e.preventDefault(); if (i < list.length - 1) { list.splice(i + 1, 0, list.splice(i, 1)[0]); opened = -1; on(); paint(); } }, { size: 15 }), ib('trash', t('a.delete'), (e) => { e.preventDefault(); list.splice(i, 1); opened = -1; on(); paint(); }, { size: 15 })));
-      const fill = () => { if (d.children.length < 2) d.append(h('div', null, spec.item.map((f) => propInput(f, it, () => { name.textContent = [it.emoji, it.label || it.text || it.name || it.q || it.value || `${i + 1}`].filter(Boolean).join(' '); on(f.key); })))); };
+      const fill = () => { if (d.children.length < 2) d.append(h('div', null, spec.item.map((f) => propInput(f, it, () => { name.textContent = [it.emoji, stripMarks(it.label) || it.name || it.code || stripMarks(it.text) || it.q || it.value || NETWORKS[it.network]?.name || `${i + 1}`].filter(Boolean).join(' '); on(f.key); })))); };
       if (opened === i) fill(); d.addEventListener('toggle', () => { if (d.open) { fill(); opened = i; } });
       return d;
     }), bt(t('a.add'), () => { list.push(spec.make(t)); opened = list.length - 1; on(); paint(); }, '', 'plus'));
     paint(); return wrap;
   }
+  const fmt = { t, primary: () => F.theme.primary };
   function propInput(f, p, on) {
     if (f.if) { const [k, ...v] = [].concat(f.if); if (v.length ? !v.includes(p[k]) : !p[k]) return null; }
-    const set = (v) => { p[f.key] = v; on(f.key); }, label = t('f.' + f.key), v = p[f.key];
+    const set = (v) => { p[f.key] = v; on(f.key); }, label = t('f.' + (f.label || f.key)), v = p[f.key];
     switch (f.kind) {
       case 'toggle': return switcher(label, v, set);
-      case 'select': return field(label, select(v, f.values.map((x) => [x, f.key === 'event' && x ? x : f.key === 'ratio' && x !== 'auto' ? x : t('o.' + x)]), set));
+      case 'select': return field(label, select(v, f.values.map((x) => [x, f.key === 'network' ? NETWORKS[x].name : f.key === 'ratio' && x !== 'auto' ? x : t('o.' + x)]), set));
       case 'number': return field(label, input(v, (x) => set(x === '' ? 0 : Number(x)), { type: 'number', step: 'any' }));
       case 'image': return field(label, imageInput(v, set));
-      case 'video': return field(label, videoInput(v, set));
+      case 'video': return field(label, videoInput(v, set, (o_) => { for (const k of ['unlock', 'vertical', 'poster']) if (o_[k] !== undefined && k in p) p[k] = o_[k]; if (Number(o_.unlock) > 0 && 'gate' in p) p.gate = true; on(f.key); drawProps(); }));
+      case 'time': { const mm = Math.floor(v / 60), ss = Math.round(v % 60), put = () => set((Number(a.value) || 0) * 60 + (Number(z.value) || 0)), a = input(mm, put, { type: 'number', min: 0, label: t('p.min') }), z = input(ss, put, { type: 'number', min: 0, max: 59, label: t('p.sec') }); return field(label, h('div', { class: 'row' }, a, t('p.min'), z, t('p.sec')), h('p', { class: 'hint' }, t('p.unlockHelp'))); }
+      case 'color': return field(label, h('div', { class: 'row' }, h('input', { type: 'color', class: 'in', style: { flex: '0 0 56px' }, 'aria-label': label, value: v || F.theme.primary, oninput: (e) => set(e.target.value) }), h('span', { class: 'hint', style: { flex: 1 } }, v ? v : t('p.themeColor')), v ? ib('undo', t('p.themeColor'), () => { set(''); drawProps(); }, { size: 16 }) : null));
       case 'target': return field(label, targetInput(v, (x) => set(x)));
       case 'profile': return F.profiles.length ? field(label, select(v, [['', t('p.none')], ...F.profiles.map((x) => [x.id, x.name])], set)) : null;
       case 'items': return field(label, items(v, f, () => on(f.key)));
       case 'var': return field(label, input(v, (x, el) => { const clean = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]/g, '_').replace(/^(\d)/, '_$1'); if (clean !== x) el.value = clean; set(clean); }, { spellcheck: 'false' }));
+      case 'day': return field(label, input(v, set, { type: 'date' }));
       case 'datetime': return field(label, input(v, set, { type: 'datetime-local' }));
+      case 'event': return field(label, eventInput(v, set, true));
       case 'code': return field(label, input(v, set, { tall: true, spellcheck: 'false' }));
       case 'textarea': {
         const el = input(v, set, { area: true, tall: !!f.tall });
         const pick = select('', [['', t('p.insertVar')], ...variables(F).map((x) => [x, x])], (x) => { if (x) { el.setRangeText(`{{${x}}}`, el.selectionStart, el.selectionEnd, 'end'); set(el.value); pick.value = ''; el.focus(); } }, t('p.insertVar'));
-        return field(label, el, f.rich ? h('div', null, h('p', { class: 'hint', style: { margin: '2px 0 6px' } }, t('p.rich')), pick) : null);
+        return field(label, el, h('div', null, f.rich ? formatBar(el, set, fmt) : null, pick));
       }
-      default: return field(label, input(v, set));
+      default: { const el = input(v, set); return field(label, el, f.rich ? formatBar(el, set, fmt) : null); }
     }
   }
+  const listId = 'ev' + uid();
+  function eventInput(value, on, optional) {
+    const el = input(value, (v) => { const c = v.replace(/\W/g, ''); if (c !== v) el.value = c; el.classList.toggle('bad', c ? !validEvent(c) : !optional); on(c); }, { label: t('x.event'), placeholder: 'Lead', spellcheck: 'false' });
+    el.setAttribute('list', listId); el.classList.toggle('bad', value ? !validEvent(value) : !optional);
+    return el;
+  }
+  app.append(h('datalist', { id: listId }, EVENTS.map((x) => h('option', { value: x }))));
+
   function drawProps(box = $('.side.r')) {
     if (!box) return;
     const b = block(), s = step();
     if (b) {
-      const def = CATALOG[b.type], on = (key) => { commit(b.id + key); refreshBlock(); if (['multiple', 'mode', 'style'].includes(key) && def.fields.some((f) => f.if)) drawProps(); };
+      const def = CATALOG[b.type], on = (key) => { commit(b.id + key); refreshBlock(); if (['multiple', 'mode', 'style', 'gate'].includes(key) && def.fields.some((f) => f.if)) drawProps(); };
       box.replaceChildren(...[h('div', { class: 'row', 'data-c': def.cat, style: { 'margin-bottom': '16px' } }, h('span', { class: 'tile', html: icon(b.type, 21) }), h('h2', null, t('b.' + b.type))), ...def.fields.map((f) => propInput(f, b.props, on)), h('hr'), h('h3', { style: { 'margin-bottom': '10px' } }, t('p.common')),
         field(t('p.width'), select(String(b.width), [['100', '100%'], ['50', '50%']], (v) => { b.width = Number(v); commit(); drawBuild(true); })),
         field(t('p.delay'), input(b.delay, (v) => { b.delay = Number(v) || 0; commit(b.id + 'delay'); refreshBlock(); }, { type: 'number', min: 0 })),
         field(t('p.delayFrom'), select(b.delayFrom, [['step', t('p.fromStep')], ['video', t('p.fromVideo')]], (v) => { b.delayFrom = v; commit(); })),
         field(t('p.showIf'), ruleInput(b.showIf, (r) => { b.showIf = r; commit(b.id + 'rule'); refreshBlock(); }))].filter(Boolean));
     } else {
-      box.replaceChildren(h('h2', { style: { 'margin-bottom': '4px' } }, t('p.step')), h('p', { class: 'hint', style: { 'margin-bottom': '16px' } }, t('p.pick')), ...stepProps(s),
+      box.replaceChildren(h('h2', { style: { 'margin-bottom': '4px' } }, t('p.step')), h('p', { class: 'hint', style: { 'margin-bottom': '16px' } }, t('p.pick')), s.note ? h('div', { class: 'tip' }, h('div', { class: 'row' }, h('b', { style: { flex: 1 } }, t('h.tip')), ib('close', t('a.close'), () => { delete s.note; commit(); drawProps(); }, { size: 15 })), h('p', null, s.note)) : '', ...stepProps(s),
         h('div', { class: 'row' }, bt(t('a.duplicate'), () => { stepId = duplicateStep(F, s.id).id; commit(); draw(); }, '', 'copy'), F.steps.length > 1 ? bt(t('a.delete'), () => { const i = F.steps.indexOf(s); removeStep(F, s.id); stepId = F.steps[Math.max(0, i - 1)].id; commit(); draw(); }, '', 'trash') : null), F.startId !== s.id ? h('div', { style: { 'margin-top': '8px' } }, bt(t('a.start'), () => { F.startId = s.id; commit(); draw(); }, '', 'flag')) : '');
     }
   }
@@ -312,7 +354,7 @@ export function mountBuilder(host, o) {
     return h('div', { class: 'node' + (s.id === stepId ? ' on' : '') + (seen.has(s.id) ? '' : ' lost'), 'data-s': s.id, style: { left: s.x + 'px', top: s.y + 'px' }, onpointerdown: (e) => moveNode(e, s), ondblclick: () => { stepId = s.id; blockId = null; setView('build'); } },
       h('header', null, F.startId === s.id ? h('span', { class: 'pill' }, t('fl.start')) : null, h('b', { title: s.title }, s.title || '…'), ib('edit', t('a.edit'), () => { stepId = s.id; blockId = null; setView('build'); }, { size: 16 }), F.steps.length > 1 ? ib('trash', t('a.delete'), () => { removeStep(F, s.id); if (stepId === s.id) stepId = F.steps[0].id; commit(); drawFlow(); }, { size: 16 }) : null),
       s.blocks.map((b) => [h('div', { class: 'nb', 'data-c': CATALOG[b.type].cat }, h('span', { style: { flex: 'none', display: 'grid' }, html: icon(b.type, 16) }), h('span', null, plain(b)), all.filter((p) => p.key === 'b:' + b.id).map((p) => port(p, 'action'))),
-        isChoice(b) && !b.props.multiple ? b.props.options.map((op) => { const p = all.find((x) => x.key === `o:${b.id}:${op.id}`); return h('div', { class: 'no' }, h('span', null, [op.emoji, op.label].filter(Boolean).join(' ') + tail(p)), port(p, 'question')); }) : null]),
+        isChoice(b) && !b.props.multiple ? b.props.options.map((op) => { const p = all.find((x) => x.key === `o:${b.id}:${op.id}`); return h('div', { class: 'no' }, h('span', null, [op.emoji, stripMarks(op.label)].filter(Boolean).join(' ') + tail(p)), port(p, 'question')); }) : null]),
       all.filter((p) => p.route).map((p) => h('div', { class: 'no', style: { 'padding-inline-start': '12px' } }, h('span', null, `${t('fl.rule')} ${(p.rule?.when || []).map((c) => `${c.var} ${t('op.' + c.op)} ${c.value ?? ''}`).join(p.rule?.match === 'any' ? ' / ' : ' + ')}`), port(p, 'result'))),
       h('div', { class: 'no def' }, h('span', null, seen.has(s.id) ? (s.last && !s.next ? t('fl.end') : t('fl.default') + tail(all.at(-1))) : h('span', { class: 'warn' }, t('fl.unreachable'))), port(all.at(-1))));
   }
@@ -365,15 +407,28 @@ export function mountBuilder(host, o) {
   // ------------------------------------------------------------ design view
   const lum = (c) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c); if (!m) return 1; const [r, g, b] = m.slice(1).map((x) => { const v = parseInt(x, 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  function logoInput(T, upd) {
+    const err = h('p', { class: 'warn', role: 'alert' });
+    const take = async (f) => {
+      if (!f) return;
+      const bad = await checkLogo(f); if (bad) { err.textContent = t(bad); return; }
+      try { T.logo = await o.uploadImage(f, 'logo'); F.header.logo = true; upd('logo'); drawDesign(); } catch { err.textContent = t('s.failed'); }
+    };
+    const file = h('input', { type: 'file', accept: '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp', hidden: true, 'data-logo': '', onchange: (e) => take(e.target.files[0]) });
+    const box = h('div', { class: 'logo' + (T.logo ? ' has' : ''), ondragover: (e) => { e.preventDefault(); box.classList.add('over'); }, ondragleave: () => box.classList.remove('over'), ondrop: (e) => { e.preventDefault(); box.classList.remove('over'); take(e.dataTransfer.files[0]); } },
+      T.logo ? h('img', { src: T.logo, alt: t('ds.logo') }) : null, h('div', { class: 'row' }, bt(t(T.logo ? 'logo.change' : 'logo.pick'), () => file.click(), T.logo ? '' : 'go', 'image'), T.logo ? ib('trash', t('a.delete'), () => { T.logo = ''; upd('logo'); drawDesign(); }) : null), file, h('p', { class: 'hint' }, t('logo.help')), err);
+    return box;
+  }
   function drawDesign() {
-    const T = F.theme, warn = h('p', { class: 'warn', style: { 'margin-bottom': '10px' } }), stage = h('div', { class: 'stage' });
-    const upd = (k) => { commit('ds' + k); stage.replaceChildren(phone(false)); warn.textContent = contrast(T.primary, T.onPrimary) < 4 ? t('ds.contrast') : ''; };
+    const T = F.theme, warn = h('p', { class: 'warn', style: { 'margin-bottom': '10px' } }), stage = h('div', { class: 'stage', onpointerdown: pull });
+    const top = $('.split .side')?.scrollTop || 0, upd = (k) => { commit('ds' + k); stage.replaceChildren(phone(false)); warn.textContent = contrast(T.primary, T.onPrimary) < 4 ? t('ds.contrast') : ''; };
     const color = (k) => field(t('ds.' + k), h('div', { class: 'row' }, h('input', { type: 'color', class: 'in', style: { flex: '0 0 56px' }, 'aria-label': t('ds.' + k), value: T[k], oninput: (e) => { T[k] = e.target.value; e.target.nextSibling.value = T[k]; upd(k); } }), input(T[k], (v) => { if (/^#[0-9a-f]{6}$/i.test(v)) { T[k] = v; upd(k); } }, { label: t('ds.' + k), spellcheck: 'false' })));
     const range_ = (k, min, max) => field(`${t('ds.' + k)}`, h('input', { type: 'range', min, max, value: T[k], style: { width: '100%', 'accent-color': 'var(--acc)' }, oninput: (e) => { T[k] = Number(e.target.value); upd(k); } }));
+    const pick_ = (k, l) => field(t('ds.' + k), select(T[k], l.map((x) => [x, t('o.' + x)]), (v) => { T[k] = v; upd(k); }));
     const head = (k, l) => switcher(t(l), F.header[k], (v) => { F.header[k] = v; upd(k); });
-    body.replaceChildren(h('div', { class: 'split' }, h('aside', { class: 'side' }, h('h2', { style: { 'margin-bottom': '12px' } }, t('ds.colors')), ['primary', 'onPrimary', 'bg', 'text', 'surface'].map(color), warn, h('hr'), h('h2', { style: { 'margin-bottom': '12px' } }, t('ds.type')), field(t('ds.font'), select(T.font, Object.keys(FONTS).map((k) => [k, t('o.' + k)]), (v) => { T.font = v; upd('font'); })), range_('radius', 0, 28), range_('width', 360, 720), h('hr'),
-      h('h2', { style: { 'margin-bottom': '12px' } }, t('ds.header')), field(t('ds.logo'), imageInput(T.logo, (v) => { T.logo = v; upd('logo'); })), range_('logoHeight', 20, 120), head('logo', 'ds.showLogo'), head('progress', 'ds.showProgress'), head('back', 'ds.showBack'), field(t('ds.credit'), input(T.credit, (v) => { T.credit = v; upd('credit'); }))), stage));
-    upd('');
+    body.replaceChildren(h('div', { class: 'split' }, h('aside', { class: 'side' }, h('h2', { style: { 'margin-bottom': '12px' } }, t('ds.colors')), ['primary', 'onPrimary', 'bg', 'text', 'surface'].map(color), warn, h('hr'), h('h2', { style: { 'margin-bottom': '12px' } }, t('ds.type')), field(t('ds.font'), select(T.font, Object.keys(FONTS).map((k) => [k, t('o.' + k)]), (v) => { T.font = v; upd('font'); })), range_('radius', 0, 28), range_('width', 360, 720), pick_('cards', ['flat', 'shadow', 'relief']), pick_('motion', ['slide', 'side', 'fade', 'zoom', 'none']), h('hr'),
+      h('h2', { style: { 'margin-bottom': '12px' } }, t('ds.header')), field(t('ds.logo'), logoInput(T, upd)), T.logo ? range_('logoHeight', 20, 140) : '', pick_('logoAlign', ['center', 'left']), pick_('bar', ['inside', 'top']), head('logo', 'ds.showLogo'), head('progress', 'ds.showProgress'), head('back', 'ds.showBack'), hasShop(F) ? head('cart', 'ds.showCart') : '', field(t('ds.credit'), input(T.credit, (v) => { T.credit = v; upd('credit'); }))), stage));
+    upd(''); $('.split .side').scrollTop = top;
   }
 
   // ------------------------------------------------------------ contacts and results
@@ -385,19 +440,49 @@ export function mountBuilder(host, o) {
   }
   const date = (ms) => new Intl.DateTimeFormat(t.lang, { dateStyle: 'short', timeStyle: 'short' }).format(ms), pc = (x) => Math.round(x * 100) + '%';
   const source = (s) => (s === 'direct' ? t('r.direct') : s);
+  let notes = {};
   function drawLeads() {
-    let query = '', opened = '', last = '';
-    const list = h('div'), page = h('div', { class: 'page' }, h('div', { class: 'wrap' }, h('div', { class: 'hd' }, h('h2', null, t('v.leads')), h('input', { class: 'in', type: 'search', style: { width: '220px' }, placeholder: t('l.search'), 'aria-label': t('l.search'), oninput: (e) => { query = e.target.value.toLowerCase(); last = ''; paint(); } }), bt(t('a.export'), async () => { const csv = toCsv(leadsFrom(F, events)); if (o.download) o.download(`${F.slug || 'quiz'}.csv`, csv); else { const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: `${F.slug || 'quiz'}.csv` }); a.click(); } }, '', 'down')), list));
+    let query = '', opened = '', last = '', only = '';
+    const list = h('div'), chips = h('div', { class: 'chips' }), all = () => withFollowUp(leadsFrom(F, events), notes);
+    const patch = debounceMap((key, p) => o.saveContact?.(key, p)), set = (l, p, wait) => { notes[l.key] = { ...notes[l.key], ...p }; patch(l.key, p, wait); };
+    const page = h('div', { class: 'page' }, h('div', { class: 'wrap' }, h('div', { class: 'hd' }, h('h2', null, t('v.leads')), h('input', { class: 'in', type: 'search', style: { width: '220px' }, placeholder: t('l.search'), 'aria-label': t('l.search'), oninput: (e) => { query = e.target.value.toLowerCase(); last = ''; paint(); } }), bt(t('a.export'), () => { const csv = toCsv(all().map((l) => ({ ...l, status: t('s2.' + l.status) }))); saveCsv(`${F.slug || 'quiz'}.csv`, csv); }, '', 'down')), chips, list));
     body.replaceChildren(page);
+    const digits = (v) => String(v || '').replace(/\D/g, '');
+    const statusSelect = (l) => { const el = select(l.status, STATUSES.map((x) => [x, t('s2.' + x)]), (v) => { set(l, { status: v }); last = ''; paint(); }, `${t('l.status')}: ${l.fields.name || ''}`); el.dataset.st = l.status; el.addEventListener('click', (e) => e.stopPropagation()); return el; };
     const paint = () => {
-      const rows = leadsFrom(F, events).filter((l) => !query || JSON.stringify([l.fields, l.profile, l.source]).toLowerCase().includes(query)), sig = JSON.stringify(rows) + opened; if (sig === last) return; last = sig;
-      if (!rows.length) { list.replaceChildren(h('div', { class: 'none' }, t('l.empty'))); return; }
-      list.replaceChildren(h('table', { style: { 'margin-top': '16px' } }, h('thead', null, h('tr', null, h('th', null, t('l.contact')), h('th', { class: 'num' }, t('l.score')), h('th', null, t('l.profile')), h('th', { class: 'x' }, t('l.source')), h('th', { class: 'x' }, t('l.date')))), h('tbody', null, rows.flatMap((l) => [
-        h('tr', { class: 'c', tabindex: 0, 'aria-expanded': String(opened === l.key), onclick: () => { opened = opened === l.key ? '' : l.key; paint(); }, onkeydown: (e) => { if (e.key === 'Enter') e.currentTarget.click(); } }, h('td', null, h('b', null, l.fields.name || l.fields.email || l.fields.phone || '—'), h('small', null, [l.fields.phone, l.fields.email].filter(Boolean).join(' · '))), h('td', { class: 'num' }, l.score), h('td', null, l.profile || '—'), h('td', { class: 'x' }, source(l.source), l.campaign ? h('small', null, l.campaign) : null), h('td', { class: 'x' }, date(l.at))),
-        opened === l.key ? h('tr', null, h('td', { colspan: 5 }, l.answers.map((a) => h('p', { style: { 'margin-bottom': '6px' } }, h('small', null, a.question), a.answer)), h('p', { class: 'hint' }, [l.completed && t('l.finished'), l.clicked && t('l.clicked'), date(l.at), source(l.source)].filter(Boolean).join(' · ')), String(l.fields.phone || '').replace(/\D/g, '').length >= 9 ? h('a', { href: 'https://wa.me/' + l.fields.phone.replace(/\D/g, ''), target: '_blank', rel: 'noopener', style: { color: 'var(--acc)' } }, t('l.whatsapp')) : null)) : null].filter(Boolean)))));
+      const rows = all(), shown = rows.filter((l) => (!only || l.status === only) && (!query || JSON.stringify([l.fields, l.profile, l.source, l.note]).toLowerCase().includes(query)));
+      const sig = JSON.stringify([shown.map(({ note, ...l }) => l), rows.length, opened, only]); if (sig === last) return; last = sig;
+      chips.replaceChildren(...['', ...STATUSES].map((x) => h('button', { type: 'button', 'aria-pressed': String(only === x), 'data-st': x, onclick: () => { only = x; paint(); } }, x ? t('s2.' + x) : t('k.all'), h('b', null, x ? rows.filter((l) => l.status === x).length : rows.length))));
+      if (!shown.length) { list.replaceChildren(h('div', { class: 'none' }, t(rows.length ? 'g.none' : 'l.empty'))); return; }
+      list.replaceChildren(h('table', { style: { 'margin-top': '12px' } }, h('thead', null, h('tr', null, h('th', null, t('l.contact')), h('th', null, t('l.status')), h('th', { class: 'num x' }, t('l.score')), h('th', { class: 'x' }, t('l.profile')), h('th', { class: 'x' }, t('l.source')), h('th', { class: 'x' }, t('l.date')))), h('tbody', null, shown.flatMap((l) => {
+        const tel = digits(l.fields.phone), mail = /^[^\s@<>"]+@[^\s@<>"]+$/.test(l.fields.email || '') ? l.fields.email : '';
+        return [h('tr', { class: 'c', tabindex: 0, 'aria-expanded': String(opened === l.key), onclick: () => { opened = opened === l.key ? '' : l.key; paint(); }, onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) e.currentTarget.click(); } }, h('td', null, h('b', null, l.fields.name || l.fields.email || l.fields.phone || '—'), h('small', null, [l.fields.phone, l.fields.email].filter(Boolean).join(' · '))), h('td', null, statusSelect(l)), h('td', { class: 'num x' }, l.score), h('td', { class: 'x' }, l.profile || '—'), h('td', { class: 'x' }, source(l.source), l.campaign ? h('small', null, l.campaign) : null), h('td', { class: 'x' }, date(l.at))),
+          opened === l.key ? h('tr', { class: 'open' }, h('td', { colspan: 6 }, h('div', { class: 'two' },
+            h('div', null, h('div', { class: 'row', style: { 'flex-wrap': 'wrap', 'margin-bottom': '14px' } }, tel.length >= 9 ? h('a', { class: 'bt go', href: 'https://wa.me/' + tel, target: '_blank', rel: 'noopener' }, 'WhatsApp') : null, tel.length >= 7 ? h('a', { class: 'bt', href: 'tel:+' + tel }, t('l.call')) : null, mail ? h('a', { class: 'bt', href: 'mailto:' + mail }, t('l.email')) : null),
+              field(t('l.note'), input(l.note, (v) => set(l, { note: v }, true), { area: true, placeholder: t('l.notePh') })), h('p', { class: 'hint', style: { 'margin-bottom': '10px' } }, [l.completed && t('l.finished'), l.clicked && t('l.clicked'), `${t('l.score')}: ${l.score}`, l.profile, date(l.at), source(l.source)].filter(Boolean).join(' · ')), bt(t('l.delete'), () => confirm_(t('l.deleteQ'), () => { notes[l.key] = { removed: true }; o.removeContact?.(l.key); opened = ''; paint(); }), '', 'trash')),
+            h('div', null, h('h3', { style: { 'margin-bottom': '8px' } }, t('r.answers')), l.answers.map((a) => h('p', { style: { 'margin-bottom': '8px' } }, h('small', null, a.question), a.answer)))))) : null].filter(Boolean);
+      }))));
     };
+    o.loadContacts?.().then((n_) => { notes = n_ || {}; last = ''; paint(); }).catch(() => say('s.failed', true));
     watch(paint);
   }
+  const saveCsv = (name, csv) => { if (o.download) { o.download(name, csv); return; } h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: name }).click(); };
+
+  // ------------------------------------------------------------ orders
+  let orderNotes = {};
+  const badge = (n_) => { const b = $('[data-v=orders]'); if (b) b.replaceChildren(t('v.orders'), n_ ? h('b', { class: 'cnt' }, n_) : ''); };
+  function drawOrders() {
+    const patch = debounceMap((k, p) => o.saveOrder?.(k, p));
+    const v = ordersView({ t, words: o.words, funnel: () => F, events: () => events, notes: () => orderNotes, badge, field, input, select, bt, date, source, dialog, confirm: confirm_, download: saveCsv, saveFile: o.saveFile,
+      setup: () => setView('settings'), save: (k, p, wait) => { orderNotes[k] = { ...orderNotes[k], ...p }; patch(k, p, wait); }, remove: (k) => { orderNotes[k] = { removed: true }; o.removeOrder?.(k); } });
+    body.replaceChildren(v.el);
+    o.loadOrders?.().then((x) => { orderNotes = x || {}; v.again(); }).catch(() => say('s.failed', true));
+    watch(v.paint);
+  }
+  // Notes are saved a moment after the last key; each contact keeps its own timer.
+  function debounceMap(fn) { const timers = new Map(); return (key, p, wait) => { const old = timers.get(key); clearTimeout(old?.id); const all = { ...old?.p, ...p }, go = () => { timers.delete(key); Promise.resolve(fn(key, all)).catch(() => say('s.failed', true)); }; if (wait) timers.set(key, { id: setTimeout(go, 700), p: all }); else go(); }; }
+  const confirm_ = (words, yes) => dialog((close) => h('div', { class: 'dlg' }, h('p', { style: { 'margin-bottom': '16px' } }, words), h('div', { class: 'row' }, bt(t('a.cancel'), close), bt(t('a.delete'), () => { close(); yes(); }, 'danger'))));
+
   function drawResults() {
     const page = h('div', { class: 'page' }), open = new Set(); body.replaceChildren(page);
     const paint = () => {
@@ -406,7 +491,7 @@ export function mountBuilder(host, o) {
       const table = (list, names) => h('table', null, h('thead', null, h('tr', null, h('th', null, ''), h('th', { class: 'num' }, t('r.visits')), h('th', { class: 'num' }, t('r.leads')), h('th', { class: 'num' }, t('l.finished')))), h('tbody', null, list.map((g) => h('tr', null, h('td', null, names(g.name)), h('td', { class: 'num' }, g.visits), h('td', { class: 'num' }, g.leads), h('td', { class: 'num' }, g.completed)))));
       const worst = Math.max(...r.steps.slice(0, -1).map((s) => s.dropRate));
       page.replaceChildren(h('div', { class: 'wrap' }, h('div', { class: 'hd' }, h('h2', null, t('v.results')), h('div', { class: 'seg' }, [[1, '24h'], [7, '7d'], [30, '30d'], [0, 'all']].map(([d, k]) => h('button', { type: 'button', 'data-g': k, 'aria-pressed': String(range === d), onclick: () => { range = d; paint(); } }, t('r.' + k))))),
-        !r.visits ? h('div', { class: 'none' }, t('r.empty')) : [h('div', { class: 'kp' }, kpi('live', r.live, 'live'), kpi('visits', r.visits), kpi('interaction', pc(r.interactionRate), '', t('r.interactionHelp')), kpi('leads', r.leads), kpi('completion', pc(r.completionRate)), kpi('clicks', r.clicks), kpi('time', mins), kpi('steps', r.avgSteps.toFixed(1))),
+        !r.visits ? h('div', { class: 'none' }, t('r.empty')) : [h('div', { class: 'kp' }, kpi('live', r.live, 'live'), kpi('visits', r.visits), kpi('interaction', pc(r.interactionRate), '', t('r.interactionHelp')), kpi('leads', r.leads), hasShop(F) ? [kpi('orders', r.orders), kpi('orderValue', money(r.orderValue, F))] : null, kpi('completion', pc(r.completionRate)), kpi('clicks', r.clicks), kpi('time', mins), kpi('steps', r.avgSteps.toFixed(1))),
           h('h2', null, t('r.perStep')), h('div', { class: 'fn' }, r.steps.map((s) => { const d = h('details', { open: open.has(s.id) }, h('summary', null, h('b', null, s.title), h('div', { class: 'tr' }, h('i', { style: { width: s.share * 100 + '%' } })), h('span', { class: 'num' }, s.views), h('span', { class: 'drop1' + (s.dropped && s.dropRate === worst ? ' bad' : '') }, s.dropped ? `${pc(s.dropRate)} ${t('r.dropped')}` : '')), h('div', { class: 'qa' }, s.questions.map((q) => [h('h3', null, q.text), q.options.map((x) => (x.average ? h('p', null, `${t('r.avg')}: ${x.count}`) : h('div', null, h('span', null, [x.emoji, x.label].filter(Boolean).join(' ')), h('span', { class: 'tr' }, h('i', { style: { width: (q.answers ? (x.count / q.answers) * 100 : 0) + '%' } })), h('span', { class: 'num' }, `${x.count} · ${pc(q.answers ? x.count / q.answers : 0)}`))))]))); d.addEventListener('toggle', () => (d.open ? open.add(s.id) : open.delete(s.id))); return d; })),
           h('div', { class: 'two' }, h('div', null, h('h2', { style: { 'margin-bottom': '10px' } }, t('r.sources')), table(r.sources, source)), h('div', null, h('h2', { style: { 'margin-bottom': '10px' } }, t('r.devices')), table(r.devices, (d) => (d && d !== '—' ? t('r.' + d) : d))))]));
       page.scrollTop = top; if (focus) $(`[data-g="${focus}"]`)?.focus();
@@ -417,15 +502,42 @@ export function mountBuilder(host, o) {
   // ------------------------------------------------------------ settings
   function drawSettings() {
     const S = F.settings, box = h('div', { class: 'set' });
-    const bad = (ch, v, el, note) => { const no = v && !validTrackingId(ch, v); el.classList.toggle('bad', !!no); note.textContent = no ? t('x.badId') : ''; };
-    const pixels = (ch, sample) => field(t('x.' + ch), h('div', null, S.tracking[ch].map((p, i) => { const note = h('span', { class: 'warn' }), el = input(p.id, (v) => { p.id = v.trim(); bad(ch, p.id, el, note); commit(ch + i); }, { placeholder: sample, label: t('x.' + ch), spellcheck: 'false' }); bad(ch, p.id, el, note); return h('div', { style: { 'margin-bottom': '6px' } }, h('div', { class: 'row' }, el, ib('trash', t('a.delete'), () => { S.tracking[ch].splice(i, 1); commit(); drawSettings(); })), note); }), bt(t('a.add'), () => { S.tracking[ch].push({ id: '' }); commit(); drawSettings(); }, '', 'plus')));
+    const again = () => { commit(); drawSettings(); };
+    let on = {}; // which pixels have a token on the server; only the last characters are known here
+    const api = (ch, p) => {
+      const wrap = h('div', { class: 'api' }), out = h('p', { class: 'hint', role: 'status' });
+      const paint = () => {
+        const last4 = on[`${ch}:${p.id}`];
+        if (!o.secrets) { wrap.replaceChildren(h('p', { class: 'hint' }, `${t('x.api')}: ${t('x.noApi')}`)); return; }
+        if (last4 !== undefined) {
+          const code = input('', () => {}, { placeholder: 'TEST12345', label: t('x.testCode'), spellcheck: 'false' });
+          wrap.replaceChildren(h('div', { class: 'row' }, h('span', { class: 'okp' }, `${t('x.apiOn')} ••••${last4}`), h('span', { style: { flex: 1 } }), bt(t('a.remove'), async () => { await o.secrets.remove(ch, p.id); delete on[`${ch}:${p.id}`]; paint(); })), field(t('x.testCode'), h('div', { class: 'row' }, code, bt(t('a.sendTest'), async () => { out.textContent = '…'; try { const r = await o.secrets.test(ch, p.id, code.value.trim()); out.textContent = r.ok ? t('x.testOk') : `${t('x.testBad')} ${r.message || ''}`; } catch { out.textContent = t('s.failed'); } }))), out);
+        } else {
+          const tok = h('input', { class: 'in', type: 'password', autocomplete: 'off', placeholder: t('x.token'), 'aria-label': `${t('x.api')}: ${t('x.token')}` });
+          wrap.replaceChildren(h('div', { class: 'row' }, tok, bt(t('a.save'), async () => { const v = tok.value.trim(); if (!validTrackingId(ch, p.id)) { out.textContent = t('x.idFirst'); return; } if (v.length < 20) { tok.classList.add('bad'); return; } try { await o.secrets.save(ch, p.id, v); on[`${ch}:${p.id}`] = v.slice(-4); paint(); } catch { out.textContent = t('s.failed'); } })), h('p', { class: 'hint' }, `${t('x.api')}. ${t('x.tokenHelp')}`), out);
+        }
+      };
+      paint(); return { wrap, paint };
+    };
+    const redo_ = [];
+    const pixels = (ch, sample, server) => h('div', { class: 'chan' }, h('h3', null, t('x.' + ch)), h('p', { class: 'hint' }, t(`x.${ch}Help`)), S.tracking[ch].map((p, i) => {
+      const note = h('span', { class: 'warn' }), A = server ? api(ch, p) : null; if (A) redo_.push(A.paint);
+      const test_ = () => { const no = p.id && !validTrackingId(ch, p.id); el.classList.toggle('bad', !!no); note.textContent = no ? t('x.badId') : ''; };
+      const el = input(p.id, (v) => { p.id = v.trim(); test_(); A?.paint(); commit(ch + i); }, { placeholder: sample, label: 'ID ' + t('x.' + ch), spellcheck: 'false' }); test_();
+      return h('div', { class: 'px' }, h('div', { class: 'row' }, el, ib('trash', t('a.delete'), () => { S.tracking[ch].splice(i, 1); again(); })), note, ch === 'googleAds' ? h('div', { class: 'row', style: { 'margin-top': '6px' } }, input(p.label, (v) => { p.label = v.trim(); commit('gl' + i); }, { placeholder: t('x.label'), label: t('x.label'), spellcheck: 'false' }), h('span', { class: 'hint' }, t('x.countEvent')), eventInput(p.event, (v) => { p.event = v; commit('ge' + i); })) : null, A?.wrap);
+    }), bt(t('a.add'), () => { S.tracking[ch].push(ch === 'googleAds' ? { id: '', label: '', event: 'Lead' } : { id: '' }); again(); }, '', 'plus'));
+    o.secrets?.status().then((x) => { on = x || {}; redo_.forEach((f) => f()); }).catch(() => {});
     const sec = (title, help, ...kids) => h('section', null, h('h2', null, t(title)), help ? h('p', { class: 'hint' }, t(help)) : null, kids);
     const top = $('.page')?.scrollTop || 0;
+    const shopField = (k, attrs = {}, key = 'sh.' + k) => field(t(key), input(F.shop[k], (v) => { F.shop[k] = attrs.type === 'number' ? Number(v) || 0 : v; commit('shop' + k); }, attrs));
+    if (hasShop(F)) box.append(sec('sh.coupons', 'sh.couponsHelp', items(F.shop.coupons, { item: [{ key: 'code', kind: 'text' }, { key: 'type', kind: 'select', values: ['percent', 'fixed', 'delivery'] }, { key: 'value', label: 'couponValue', kind: 'number', if: ['type', 'percent', 'fixed'] }, { key: 'min', label: 'minBuy', kind: 'number' }, { key: 'until', label: 'untilDay', kind: 'day' }, { key: 'limit', kind: 'number' }], make: () => ({ id: uid('k'), code: '', type: 'percent', value: 10, min: 0, until: '', limit: 0 }) }, (k) => { commit('cup' + k); if (k === 'type') drawSettings(); })),
+      sec('sh.title', 'sh.help', shopField('seller'), shopField('phone', { placeholder: '+244 …' }), shopField('taxId'), shopField('address'), shopField('email'), shopField('payment', { placeholder: t('doc.onDelivery') }), h('div', { class: 'two2' }, shopField('currency'), shopField('iso', { placeholder: 'AOA' }), shopField('prefix'), shopField('validDays', { type: 'number', min: 0 })), switcher(t('sh.service'), F.shop.service, (v) => { F.shop.service = v; commit(); }), switcher(t('sh.before'), F.shop.before, (v) => { F.shop.before = v; commit(); }), shopField('docNote', { area: true }), h('p', { class: 'hint' }, t('sh.legal'))));
     box.append(sec('x.general', '', field(t('x.title'), input(S.title, (v) => { S.title = v; commit('title'); })), field(t('x.description'), input(S.description, (v) => { S.description = v; commit('desc'); }, { area: true })), field(t('x.slug'), input(F.slug, (v, el) => { const c = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-/, ''); if (c !== v) el.value = c; F.slug = c; commit('slug'); }, { spellcheck: 'false' })), field(t('x.privacy'), input(S.privacyUrl, (v) => { S.privacyUrl = v.trim(); commit('priv'); }, { placeholder: 'https://' }))),
+      sec('x.tracking', 'x.trackingHelp', pixels('meta', '123456789012345', true), pixels('tiktok', 'C4XXXXXXXXXXXXXXXXXX', true), pixels('googleAds', 'AW-123456789'), pixels('ga4', 'G-XXXXXXXXXX'), pixels('gtm', 'GTM-XXXXXXX'), pixels('pinterest', '2612345678901'), h('hr'), field(t('x.consent'), select(S.consent, [['ask', t('x.ask')], ['off', t('x.off')]], (v) => { S.consent = v; commit(); })), switcher(t('x.match'), S.matchContacts, (v) => { S.matchContacts = v; commit(); }), h('p', { class: 'hint' }, t('x.matchHelp'))),
+      sec('x.events', 'x.eventsHelp', S.events.map((r, i) => h('div', { class: 'px' }, h('div', { class: 'row' }, select(r.when, MOMENTS.map((m) => [m, t('w.' + m)]), (v) => { r.when = v; r.stepId = v === 'step' ? F.steps[0].id : ''; again(); }, t('x.when')), ib('trash', t('a.delete'), () => { S.events.splice(i, 1); again(); })), r.when === 'step' ? h('div', { style: { 'margin-top': '6px' } }, select(r.stepId, F.steps.map((q) => [q.id, q.title || '…']), (v) => { r.stepId = v; commit(); }, t('t.step'))) : null, h('div', { class: 'row', style: { 'margin-top': '6px' } }, eventInput(r.event, (v) => { r.event = v; commit('ev' + i); }), h('div', { style: { flex: '0 0 92px' } }, input(r.value, (v) => { r.value = v; commit('evv' + i); }, { type: 'number', min: 0, step: 'any', placeholder: t('x.value'), label: t('x.value') })), h('div', { style: { flex: '0 0 92px' } }, input(r.currency, (v, el) => { const c = v.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); if (c !== v) el.value = c; r.currency = c; commit('evc' + i); }, { placeholder: 'USD', label: t('x.currency') }))))), bt(t('a.add'), () => { S.events.push({ id: uid('e'), when: 'complete', stepId: '', event: 'CompleteRegistration', value: '', currency: '' }); again(); }, '', 'plus'), h('p', { class: 'hint', style: { 'margin-top': '12px' } }, t('x.purchase'))),
       sec('x.profiles', 'x.profilesHelp', items(F.profiles, { item: [{ key: 'name', kind: 'text' }, { key: 'text', kind: 'textarea' }], make: () => ({ id: uid('p'), name: '', text: '' }) }, (k) => commit('prof' + k))),
       sec('x.formulas', 'x.formulasHelp', items(F.formulas, { item: [{ key: 'name', kind: 'var' }, { key: 'formula', kind: 'text' }], make: () => ({ id: uid('c'), name: '', formula: '' }) }, (k) => commit('form' + k))),
-      sec('x.tracking', 'x.trackingHelp', pixels('meta', '123456789012345'), pixels('ga4', 'G-XXXXXXXXXX'), pixels('gtm', 'GTM-XXXXXXX'), pixels('tiktok', 'C4XXXXXXXXXXXXXXXXXX'), field(t('x.consent'), select(S.consent, [['ask', t('x.ask')], ['off', t('x.off')]], (v) => { S.consent = v; commit(); }))),
-      sec('x.webhooks', 'x.webhooksHelp', S.webhooks.map((w, i) => h('div', { class: 'row', style: { 'margin-bottom': '8px', 'flex-wrap': 'wrap' } }, input(w.url, (v) => { w.url = v.trim(); commit('wh' + i); }, { placeholder: 'https://', label: t('x.url') }), h('div', { style: { flex: '0 0 190px' } }, select(w.when, ['lead', 'complete', 'click'].map((x) => [x, t('x.' + x)]), (v) => { w.when = v; commit(); }, t('x.when'))), ib('trash', t('a.delete'), () => { S.webhooks.splice(i, 1); commit(); drawSettings(); }))), bt(t('a.add'), () => { S.webhooks.push({ url: '', when: 'lead' }); commit(); drawSettings(); }, '', 'plus')));
+      sec('x.webhooks', 'x.webhooksHelp', S.webhooks.map((w, i) => h('div', { class: 'row', style: { 'margin-bottom': '8px', 'flex-wrap': 'wrap' } }, input(w.url, (v) => { w.url = v.trim(); commit('wh' + i); }, { placeholder: 'https://', label: t('x.url') }), h('div', { style: { flex: '0 0 190px' } }, select(w.when, ['lead', 'order', 'complete', 'click'].map((x) => [x, t('x.' + x)]), (v) => { w.when = v; commit(); }, t('x.when'))), ib('trash', t('a.delete'), () => { S.webhooks.splice(i, 1); commit(); drawSettings(); }))), bt(t('a.add'), () => { S.webhooks.push({ url: '', when: 'lead' }); commit(); drawSettings(); }, '', 'plus')));
     body.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'wrap' }, box))); $('.page').scrollTop = top;
   }
 
@@ -435,7 +547,7 @@ export function mountBuilder(host, o) {
     const close = () => { veil.remove(); onClose?.(); back?.focus?.(); }; veil.append(content(close)); app.append(veil); veil.querySelector('button')?.focus(); return close;
   }
   function test(startAt) {
-    let quiz; const screen = h('div', { class: 'scr' }), start = (at) => { quiz?.destroy(); quiz = mountQuiz(screen, structuredClone(F), { mode: 'preview', lang: F.locale, startAt: at, params: { utm_source: 'teste' }, onEvent: o.onEvent, storage: o.storage, resolveVideo: (s) => parseVideo(s, { ownHosts: o.ownHosts }) }); };
+    let quiz; const screen = h('div', { class: 'scr' }), start = (at) => { quiz?.destroy(); quiz = mountQuiz(screen, structuredClone(F), { mode: 'preview', lang: F.locale, startAt: at, params: { utm_source: 'teste' }, onEvent: o.onEvent, storage: o.storage, saveFile: o.saveFile, resolveVideo: (s) => video_(s) }); };
     dialog((close) => h('div', { class: 'dlg tst' }, h('div', { class: 'bar' }, h('b', { style: { flex: 1 } }, t('a.preview')), ib('undo', t('a.restart'), () => start()), ib('close', t('a.close'), close)), screen), () => quiz?.destroy());
     start(startAt);
   }
@@ -457,5 +569,6 @@ export function mountBuilder(host, o) {
   });
   const leaving = () => { if (dirty) save.now(); }; addEventListener('pagehide', leaving);
   draw();
+  if (hasShop(F) && o.loadEvents && view !== 'orders') Promise.all([o.loadEvents(), o.loadOrders?.()]).then(([ev, no]) => { if (alive) badge(ordersFrom(F, ev || [], no || {}).filter((x) => x.status === 'new').length); }).catch(() => {});
   return { getFunnel: () => structuredClone(F), setView, setTheme: (x) => { host.dataset.theme = x; }, refresh: draw, test, destroy() { leaving(); alive = false; stopPoll(); removeEventListener('pagehide', leaving); root.replaceChildren(); } };
 }

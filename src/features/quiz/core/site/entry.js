@@ -15,13 +15,21 @@ export function createSender(url, { wait = 1500 } = {}) {
   }
   addEventListener('pagehide', () => flush(true));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
-  return (e) => { queue.push(e); if (e.type === 'lead' || e.type === 'click') flush(true); else timer ??= setTimeout(flush, wait); };
+  return (e) => { queue.push(e); if (['lead', 'click', 'conversion', 'order'].includes(e.type)) flush(true); else timer ??= setTimeout(flush, wait); };
 }
 
 export function boot(root = document.getElementById('quiz'), data = JSON.parse(document.getElementById('quiz-data').textContent)) {
-  const { funnel, collectUrl, eventsUrl, ownHosts = [] } = data;
-  const pixels = createPixels(funnel, { server: eventsUrl ? (name, d, id) => fetch(eventsUrl, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, id, url: location.origin + location.pathname, ...d, fbp: cookie('_fbp'), fbc: cookie('_fbc'), ttp: cookie('_ttp') }) }).catch(() => {}) : null });
-  return mountQuiz(root, funnel, { mode: 'live', pixels, onEvent: collectUrl ? createSender(collectUrl) : null, resolveVideo: (s) => parseVideo(s, { ownHosts }) });
+  const { funnel, collectUrl, couponUrl, ownHosts = [] } = data, send = collectUrl ? createSender(collectUrl) : null, early = [];
+  let quiz = null;
+  // The visitor accepted: tell the server too. It adds the tokens and checks that the owner asked for this event.
+  const report = (name, eventId) => {
+    if (!quiz) { early.push([name, eventId]); return; }
+    send?.({ id: 'c' + eventId, sid: quiz.sid, vid: quiz.vid, type: 'conversion', at: Date.now(), data: { name, eventId, url: location.origin + location.pathname, fbp: cookie('_fbp'), fbc: cookie('_fbc'), ttp: cookie('_ttp'), ttclid: new URLSearchParams(location.search).get('ttclid') || undefined } });
+  };
+  const pixels = createPixels(funnel, { server: report });
+  quiz = mountQuiz(root, funnel, { mode: 'live', pixels, onEvent: send, checkCoupon: couponUrl ? (code) => fetch(couponUrl, { method: 'POST', body: JSON.stringify({ code }), headers: { 'content-type': 'text/plain' } }).then((r) => r.json()) : undefined, resolveVideo: (s) => parseVideo(s, { ownHosts }) });
+  early.splice(0).forEach((a) => report(...a));
+  return quiz;
 }
 const cookie = (n) => document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)'))?.[1];
 if (typeof document !== 'undefined' && document.getElementById('quiz-data')) boot();

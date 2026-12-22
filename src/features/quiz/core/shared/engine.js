@@ -1,5 +1,8 @@
 // Pure quiz logic. No DOM and no network, so the browser, the server and the tests share it.
 
+import { stripMarks } from './format.js';
+import { shopVars, cleanCart, splitList } from './shop.js';
+
 export const uid = (prefix = '') => prefix + Math.random().toString(36).slice(2, 10);
 export const isChoice = (b) => b.type === 'choice' || b.type === 'videoChoice';
 export const isNumber = (b) => b.type === 'scale' || b.type === 'slider';
@@ -78,13 +81,14 @@ export function computeVars(funnel, state) {
           score += Number(o.points) || 0;
           if (o.profile) tally[o.profile] = (tally[o.profile] || 0) + (Number(o.points) || 1);
         }
-        if (name && chosen.length) vars[name] = chosen.map((o) => o.value || o.label).join(', ');
+        if (name && chosen.length) vars[name] = chosen.map((o) => o.value || stripMarks(o.label)).join(', ');
       } else if (isNumber(b) && answer !== undefined) {
         if (name) vars[name] = Number(answer);
         if (b.props.scored) { score += Number(answer); max += Number(b.props.max) || 0; }
       }
     }
   }
+  Object.assign(vars, shopVars(funnel, state));
   vars.score = score;
   vars.scorePercent = max > 0 ? Math.max(0, Math.min(100, Math.round((score / max) * 100))) : 0;
   const profiles = funnel.profiles || [];
@@ -171,7 +175,12 @@ export function problems(funnel, state) {
     if (isChoice(b)) {
       const n = [].concat(a ?? []).length;
       if (b.props.required !== false && n < (b.props.multiple ? Number(b.props.min) || 1 : 1)) out.push({ blockId: b.id, code: 'choose' });
-    } else if (isNumber(b) && b.props.required !== false && a === undefined) out.push({ blockId: b.id, code: 'choose' });
+    } else if (b.type === 'catalog') {
+      const cart = cleanCart(b, a);
+      if (b.props.required !== false && !Object.keys(cart).length) out.push({ blockId: b.id, code: 'product' });
+      else for (const item of b.props.items) if (cart[item.id] && ((splitList(item.values1).length && !cart[item.id].a) || (splitList(item.values2).length && !cart[item.id].b))) { out.push({ blockId: b.id, code: 'variant' }); break; }
+    } else if (b.type === 'delivery') { if (b.props.required !== false && !b.props.items.some((x) => x.id === a)) out.push({ blockId: b.id, code: 'choose' }); }
+    else if (isNumber(b) && b.props.required !== false && a === undefined) out.push({ blockId: b.id, code: 'choose' });
     else if (b.type === 'form') {
       for (const f of b.props.fields) {
         const v = String(state.fields[f.name] ?? '').trim();
