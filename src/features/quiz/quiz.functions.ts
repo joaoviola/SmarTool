@@ -175,3 +175,45 @@ export const uploadQuizImage = createServerFn({ method: "POST" })
     const { data: pub } = supabaseAdmin.storage.from("quiz-images").getPublicUrl(path);
     return { url: pub.publicUrl };
   });
+
+/**
+ * Os leitores de VSL do dono, para o construtor de quizzes os oferecer sem obrigar ninguém
+ * a ir à outra aba, copiar um endereço e voltar.
+ *
+ * `unlock` é o segundo em que o botão de compra aparece nesse leitor. O quiz usa-o para a
+ * sua própria etapa "mostrar depois do vídeo" cair no mesmo instante — um número só,
+ * definido num sítio só.
+ */
+export const listVslVideos = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(
+    async ({
+      context,
+    }): Promise<{
+      videos: { title: string; url: string; unlock: number; vertical: boolean }[];
+    }> => {
+      const { data: rows, error } = await context.supabase
+        .from("vsl_players")
+        .select("id,title,slug,settings,video_id")
+        .order("updated_at", { ascending: false })
+        .limit(100);
+      if (error) {
+        console.error("listVslVideos failed", error);
+        return { videos: [] };
+      }
+      return {
+        videos: (rows ?? [])
+          .filter((row) => row.video_id !== "")
+          .map((row) => {
+            const settings = (row.settings ?? {}) as Record<string, unknown>;
+            const shape = String(settings["shape"] ?? "16:9");
+            return {
+              title: row.title || "VSL",
+              url: `/v/${row.slug || row.id}`,
+              unlock: Number(settings["ctaSeconds"] ?? 0) || 0,
+              vertical: shape === "9:16" || shape === "4:5",
+            };
+          }),
+      };
+    },
+  );

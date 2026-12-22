@@ -53,6 +53,28 @@ export function QuizApp({
         lang,
         theme,
         api: bridge,
+        // Sem isto o núcleo trata um /v/ nosso como um link qualquer e perde o que o
+        // distingue: a posição real do vídeo, que o YouTube nunca conta a ninguém.
+        ownHosts: [window.location.host],
+        /**
+         * Um endereço do nosso construtor de VSL é um leitor nosso, não um embed de
+         * terceiros. Devolvê-lo como `embed` do próprio sítio deixa o quiz falar com ele.
+         */
+        resolveVideo: (link: string) => {
+          try {
+            const url = new URL(link, window.location.origin);
+            if (url.host !== window.location.host) return null;
+            if (!url.pathname.startsWith("/v/")) return null;
+            return {
+              kind: "embed",
+              provider: "smartool",
+              src: url.href,
+              origin: window.location.origin,
+            };
+          } catch {
+            return null;
+          }
+        },
         download: (name: string, text: string) => {
           const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
           const link = document.createElement("a");
