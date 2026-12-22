@@ -468,6 +468,13 @@
   font-weight: 700;
   color: var(--qz-text, inherit);
 }
+/* O numero e a cidade realcados, quando o dono escolheu uma cor para eles. */
+.qzv-w.hi strong {
+  color: var(--qzv-hi);
+}
+.qzv-city {
+  font-weight: 800;
+}
 .qzv-e svg {
   width: 15px;
   height: 15px;

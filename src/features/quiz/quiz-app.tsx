@@ -4,6 +4,7 @@ import type { QuizApi } from "./quiz-api";
 import { registerFlags } from "./quiz-flags";
 import { applyRealSocialIcons } from "./quiz-social-icons";
 import { renderQuizVideo, resolveQuizVideo } from "./quiz-video";
+import { registerVideoFields, VIDEO_WORDS } from "./quiz-video-fields";
 
 /**
  * A aba inteira, montada pelo núcleo.
@@ -93,11 +94,13 @@ export const WORDS = (dictionaries: Record<string, Record<string, string>>) => (
     ...dictionaries["pt"],
     "g.flags": "Bandeiras",
     ...PLAYER_WORDS.pt,
+    ...VIDEO_WORDS.pt,
   },
   en: {
     ...dictionaries["en"],
     "g.flags": "Flags",
     ...PLAYER_WORDS.en,
+    ...VIDEO_WORDS.en,
   },
 });
 
@@ -133,6 +136,7 @@ export function QuizApp({
       applyRealSocialIcons();
       registerFlags();
       priceGoesToShop(CATALOG as Record<string, { cat: string }>);
+      registerVideoFields(CATALOG as never);
 
       const bridge: Record<string, unknown> = {};
       for (const key of Object.keys(latest.current)) {

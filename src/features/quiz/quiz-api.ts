@@ -15,6 +15,7 @@ import {
   type CapiChannel,
   type TokenStatus,
 } from "./quiz-tracking";
+import { VIDEO_DEFAULTS } from "./quiz-video-fields";
 
 /**
  * O que o núcleo pede à aplicação para a aba funcionar, num sítio só.
@@ -107,6 +108,36 @@ function withCodeNote(funnel: Funnel): Funnel {
   };
 }
 
+/**
+ * Põe nos blocos de vídeo os campos que o editor passou a ter.
+ *
+ * `make()` só corre em blocos novos, por isso um vídeo montado antes destes campos
+ * existirem não tinha nenhum deles — e no painel os sub-campos ficavam escondidos, porque
+ * dependem de um interruptor que ainda não estava lá. O dono via "mostrar quantos estão a
+ * ver" desligado enquanto o leitor já os mostrava.
+ *
+ * Só preenche o que falta: um valor que o dono tenha escrito nunca é tocado.
+ */
+function withVideoDefaults(funnel: Funnel): Funnel {
+  const steps = funnel["steps"];
+  if (!Array.isArray(steps)) return funnel;
+  return {
+    ...funnel,
+    steps: steps.map((step) => {
+      const blocks = (step as { blocks?: unknown })?.blocks;
+      if (!Array.isArray(blocks)) return step;
+      return {
+        ...(step as object),
+        blocks: blocks.map((block) => {
+          const b = block as { type?: string; props?: Record<string, unknown> };
+          if (b.type !== "video") return block;
+          return { ...b, props: { ...VIDEO_DEFAULTS, ...b.props } };
+        }),
+      };
+    }),
+  };
+}
+
 export function makeQuizApi(reload: () => void): QuizApi {
   const rows = new Map<string, Funnel>();
 
@@ -122,11 +153,11 @@ export function makeQuizApi(reload: () => void): QuizApi {
     list: async () => {
       const { funnels } = await listQuizFunnels();
       return funnels.map((row) => {
-        const funnel = {
+        const funnel = withVideoDefaults({
           ...((row.draft as Funnel | null) ?? {}),
           id: row.id,
           name: row.name,
-        } as Funnel;
+        } as Funnel);
         rows.set(row.id, funnel);
         return {
           id: row.id,

@@ -1,4 +1,5 @@
 import { h } from "./core/site/runtime.js";
+import { RATIO_VALUE } from "./quiz-video-fields";
 
 /**
  * O leitor de vídeo do quiz, com a técnica do construtor de VSL.
@@ -38,9 +39,20 @@ type Video = { kind: string; provider?: string; src: string; id?: string };
 type Props = {
   autoplay?: boolean;
   hideBar?: boolean;
+  vertical?: boolean;
+  ratio?: string;
+  fitScreen?: boolean;
+  border?: boolean;
+  borderColour?: string;
+  borderWidth?: number;
+  cardColour?: string;
+  noticeText?: string;
+  listenText?: string;
+  endText?: string;
   presence?: boolean;
   presenceFrom?: number;
   presenceTo?: number;
+  presenceColour?: string;
 };
 
 /**
@@ -221,13 +233,40 @@ export function renderQuizVideo(
     return null;
   if (!["youtube", "vimeo", "drive", "bunny"].includes(String(video.provider))) return null;
 
-  const ratio = tall ? 9 / 16 : 16 / 9;
+  // A forma escolhida no editor manda; sem ela fica o interruptor "vídeo vertical" que o
+  // núcleo já tinha, para nada mudar em quizzes montados antes destes campos existirem.
+  const ratio = RATIO_VALUE[String(props.ratio ?? "")] ?? (tall ? 9 / 16 : 16 / 9);
   // O Drive e o Bunny desenham o seu próprio leitor e não têm cabeçalho para esconder:
   // ampliá-los só cortaria imagem a troco de nada.
   const zoom = video.provider === "youtube" || video.provider === "vimeo" ? 1.32 : 1;
+  /**
+   * A caixa do vídeo.
+   *
+   * `fitScreen` é o que impede o vídeo em pé de empurrar os controlos para fora do ecrã:
+   * num telemóvel, 9:16 a toda a largura é mais alto do que o ecrã inteiro, e quem abre a
+   * página tem de rolar para encontrar o botão de play. Com um tecto de altura a caixa
+   * encolhe e centra-se, e tudo cabe de uma vez.
+   */
   const box = h("div", {
     class: "qz-v qzv" + (tall ? " tall" : ""),
-    style: { position: "relative", overflow: "hidden", background: "#000", "aspect-ratio": ratio },
+    style: {
+      position: "relative",
+      overflow: "hidden",
+      background: "#000",
+      "aspect-ratio": String(ratio),
+      "border-radius": "18px",
+      margin: "0 auto",
+      ...(props.fitScreen !== false && ratio < 1
+        ? { "max-height": "62svh", width: "auto", "max-width": "100%" }
+        : {}),
+      ...(props.border
+        ? {
+            border: `${Number(props.borderWidth) || 3}px solid ${
+              props.borderColour || "var(--qz-primary, #1240e0)"
+            }`,
+          }
+        : {}),
+    },
   }) as HTMLElement;
 
   const frame = h("iframe", {
@@ -284,6 +323,9 @@ export function renderQuizVideo(
   const centre = h("button", {
     type: "button",
     class: "qzv-c",
+    ...(props.cardColour
+      ? { style: { background: `color-mix(in srgb, ${props.cardColour} 92%, transparent)` } }
+      : {}),
   }) as HTMLButtonElement;
   const centreTop = h("b", null, "") as HTMLElement;
   const centreIcon = h("span", { class: "qzv-i", html: ICON.mute }) as HTMLElement;
@@ -364,12 +406,22 @@ export function renderQuizVideo(
 
     const from = Math.max(1, Number(props.presenceFrom) || 120);
     const to = Math.max(from + 1, Number(props.presenceTo) || 480);
+    if (props.presenceColour) {
+      line.style.setProperty("--qzv-hi", props.presenceColour);
+      line.classList.add("hi");
+    }
     let watchers = from + Math.floor(Math.random() * (to - from));
     const write = (city: string) => {
       count.textContent = String(watchers);
-      where.textContent = city
-        ? ` ${ctx.t("q.alsoWatching")} ${city}`
-        : ` ${ctx.t("q.alsoWatchingPlain")}`;
+      if (!city) {
+        where.textContent = ` ${ctx.t("q.alsoWatchingPlain")}`;
+        return;
+      }
+      // A cidade sai realçada à parte: é o que faz a frase parecer dita a quem está a ler,
+      // e não uma frase igual para toda a gente.
+      where.textContent = ` ${ctx.t("q.alsoWatching")} `;
+      const place = h("strong", { class: "qzv-city" }, city);
+      where.append(place);
     };
     write(zoneCity());
     void visitorCity().then(write);
@@ -396,12 +448,13 @@ export function renderQuizVideo(
     // está a fechar. A cor muda com a frase, senão a frase passa despercebida.
     centre.classList.toggle("over", ended);
     centreTop.textContent = ended
-      ? ctx.t("q.ended")
+      ? props.endText || ctx.t("q.ended")
       : paused
         ? ctx.t("q.resume")
-        : ctx.t("q.started");
+        : props.noticeText || ctx.t("q.started");
     centreIcon.innerHTML = paused || ended ? ICON.play : ICON.mute;
-    centreFoot.textContent = paused || ended ? ctx.t("q.clickResume") : ctx.t("q.listen");
+    centreFoot.textContent =
+      paused || ended ? ctx.t("q.clickResume") : props.listenText || ctx.t("q.listen");
     playIcon.innerHTML = paused || muted ? ICON.play : ICON.pause;
     resumeWord.hidden = !paused;
     // Vazia até arrancarem mesmo: o arranque sem som não é progresso de ninguém.
