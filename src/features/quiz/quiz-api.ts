@@ -5,7 +5,6 @@ import {
   listQuizFunnels,
   publishQuizFunnel,
   saveQuizFunnel,
-  listVslVideos,
   uploadQuizImage,
 } from "./quiz.functions";
 import {
@@ -46,7 +45,6 @@ export type QuizApi = {
   saveOrder: () => Promise<void>;
   removeOrder: () => Promise<void>;
   uploadImage: (file: File) => Promise<string>;
-  listVideos: () => Promise<unknown[]>;
   /** Os tokens das APIs de conversão deste quiz. O núcleo só desenha o campo com isto. */
   secrets: (funnelId: string) => {
     status: () => Promise<TokenStatus>;
@@ -195,9 +193,6 @@ export function makeQuizApi(reload: () => void): QuizApi {
     orders: async () => ({}),
     saveOrder: async () => {},
     removeOrder: async () => {},
-
-    // Os leitores de VSL do dono, para escolher um dentro do quiz sem ir à outra aba.
-    listVideos: async () => (await listVslVideos()).videos,
 
     /**
      * Os tokens das APIs de conversão da Meta e do TikTok, deste quiz.

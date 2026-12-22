@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import type { QuizApi } from "./quiz-api";
 import { registerFlags } from "./quiz-flags";
 import { applyRealSocialIcons } from "./quiz-social-icons";
+import { renderQuizVideo, resolveQuizVideo } from "./quiz-video";
 
 /**
  * A aba inteira, montada pelo núcleo.
@@ -59,14 +60,45 @@ function priceGoesToShop(catalog: Record<string, { cat: string }>): void {
 }
 
 /**
+ * As frases do leitor de vídeo, que são da aplicação e não do núcleo.
+ *
+ * Ficam aqui e não dentro do leitor porque é o núcleo quem traduz: o leitor só sabe pedir
+ * `ctx.t("q.resume")` e receber a frase na língua em que o quiz está escrito.
+ */
+export const PLAYER_WORDS = {
+  pt: {
+    "q.resume": "Continuar onde parou",
+    "q.clickResume": "Clique para continuar",
+    "q.ended": "O vídeo terminou",
+    "q.alsoWatching": "pessoas também estão a ver agora em",
+    "q.alsoWatchingPlain": "pessoas também estão a ver agora",
+  },
+  en: {
+    "q.resume": "Pick up where you left off",
+    "q.clickResume": "Click to continue",
+    "q.ended": "The video has ended",
+    "q.alsoWatching": "people are also watching now in",
+    "q.alsoWatchingPlain": "people are also watching now",
+  },
+} as const;
+
+/**
  * O nome do separador das bandeiras, que o núcleo não conhece.
  *
  * O núcleo substitui o dicionário inteiro do idioma pelo que lhe dermos, por isso leva o
  * dele com esta por cima: dar-lhe só a nossa deixaria o inglês a falar português.
  */
-const WORDS = (dictionaries: Record<string, Record<string, string>>) => ({
-  pt: { ...dictionaries["pt"], "g.flags": "Bandeiras" },
-  en: { ...dictionaries["en"], "g.flags": "Flags" },
+export const WORDS = (dictionaries: Record<string, Record<string, string>>) => ({
+  pt: {
+    ...dictionaries["pt"],
+    "g.flags": "Bandeiras",
+    ...PLAYER_WORDS.pt,
+  },
+  en: {
+    ...dictionaries["en"],
+    "g.flags": "Flags",
+    ...PLAYER_WORDS.en,
+  },
 });
 
 export function QuizApp({
@@ -127,24 +159,15 @@ export function QuizApp({
         // distingue: a posição real do vídeo, que o YouTube nunca conta a ninguém.
         ownHosts: [window.location.host],
         /**
-         * Um endereço do nosso construtor de VSL é um leitor nosso, não um embed de
-         * terceiros. Devolvê-lo como `embed` do próprio sítio deixa o quiz falar com ele.
+         * O vídeo do quiz é independente da aba VSL: aceita o link directo do YouTube, do
+         * Vimeo, do Google Drive e do Bunny.net, e desenha-o com leitor próprio.
+         *
+         * Antes devolvia a página da VSL inteira dentro de uma moldura — cabeçalho, rodapé
+         * e tudo. Um quiz não precisa de uma página dentro de outra: precisa do vídeo.
          */
-        resolveVideo: (link: string) => {
-          try {
-            const url = new URL(link, window.location.origin);
-            if (url.host !== window.location.host) return null;
-            if (!url.pathname.startsWith("/v/")) return null;
-            return {
-              kind: "embed",
-              provider: "smartool",
-              src: url.href,
-              origin: window.location.origin,
-            };
-          } catch {
-            return null;
-          }
-        },
+        resolveVideo: resolveQuizVideo,
+        /** O leitor com a técnica da VSL: sem a marca da plataforma, com controlos nossos. */
+        renderVideo: renderQuizVideo,
         download: (name: string, text: string) => {
           const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
           const link = document.createElement("a");

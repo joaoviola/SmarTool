@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
+import { WORDS } from "@/features/quiz/quiz-app";
 import { collectQuizEvents, getPublicQuiz } from "@/features/quiz/quiz.public";
 
 /**
@@ -50,13 +51,21 @@ function PublicQuiz() {
     const funnel = data.funnel;
 
     void (async () => {
-      const [{ mountQuiz }, { createPixels }, { applyRealSocialIcons }, { registerFlags }] =
-        await Promise.all([
-          import("@/features/quiz/core/site/runtime.js"),
-          import("@/features/quiz/core/site/pixels.js"),
-          import("@/features/quiz/quiz-social-icons"),
-          import("@/features/quiz/quiz-flags"),
-        ]);
+      const [
+        { mountQuiz },
+        { createPixels },
+        { applyRealSocialIcons },
+        { registerFlags },
+        { renderQuizVideo, resolveQuizVideo },
+        { DICTIONARIES },
+      ] = await Promise.all([
+        import("@/features/quiz/core/site/runtime.js"),
+        import("@/features/quiz/core/site/pixels.js"),
+        import("@/features/quiz/quiz-social-icons"),
+        import("@/features/quiz/quiz-flags"),
+        import("@/features/quiz/quiz-video"),
+        import("@/features/quiz/core/shared/i18n.js"),
+      ]);
       if (cancelled || !host.current) return;
       // Os logótipos verdadeiros e as bandeiras, antes de o núcleo pintar o que quer que seja:
       // um quiz publicado com uma bandeira teria um buraco onde ela devia estar.
@@ -110,7 +119,15 @@ function PublicQuiz() {
 
       // A assinatura é (elemento, funil, opções). O funil é clonado pelo núcleo, por isso
       // nada que não se possa clonar — uma função, por exemplo — pode viajar nesse lugar.
-      live = mountQuiz(host.current, funnel, { mode: "live", pixels, onEvent: send });
+      live = mountQuiz(host.current, funnel, {
+        mode: "live",
+        pixels,
+        onEvent: send,
+        words: WORDS(DICTIONARIES),
+        // O mesmo leitor do construtor: sem a marca da plataforma e com controlos nossos.
+        resolveVideo: resolveQuizVideo,
+        renderVideo: renderQuizVideo,
+      });
       early.splice(0).forEach(([name, id]) => report(name, id));
     })();
 

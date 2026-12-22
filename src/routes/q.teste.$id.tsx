@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
+import { WORDS } from "@/features/quiz/quiz-app";
 import { loadQuizDraft } from "@/features/quiz/quiz.functions";
 
 /**
@@ -46,10 +47,18 @@ function TestQuiz() {
       }
       setState("ready");
 
-      const [{ mountQuiz }, { applyRealSocialIcons }, { registerFlags }] = await Promise.all([
+      const [
+        { mountQuiz },
+        { applyRealSocialIcons },
+        { registerFlags },
+        { renderQuizVideo, resolveQuizVideo },
+        { DICTIONARIES },
+      ] = await Promise.all([
         import("@/features/quiz/core/site/runtime.js"),
         import("@/features/quiz/quiz-social-icons"),
         import("@/features/quiz/quiz-flags"),
+        import("@/features/quiz/quiz-video"),
+        import("@/features/quiz/core/shared/i18n.js"),
       ]);
       if (cancelled || !host.current) return;
       applyRealSocialIcons();
@@ -69,21 +78,9 @@ function TestQuiz() {
       live = mountQuiz(host.current, funnel, {
         mode: "live",
         params: { utm_source: "teste" },
-        resolveVideo: (link: string) => {
-          try {
-            const url = new URL(link, window.location.origin);
-            if (url.host !== window.location.host) return null;
-            if (!url.pathname.startsWith("/v/")) return null;
-            return {
-              kind: "embed",
-              provider: "smartool",
-              src: url.href,
-              origin: window.location.origin,
-            };
-          } catch {
-            return null;
-          }
-        },
+        words: WORDS(DICTIONARIES),
+        resolveVideo: resolveQuizVideo,
+        renderVideo: renderQuizVideo,
       });
     })();
 

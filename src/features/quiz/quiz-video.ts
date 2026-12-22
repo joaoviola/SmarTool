@@ -1,0 +1,583 @@
+import { h } from "./core/site/runtime.js";
+
+/**
+ * O leitor de vídeo do quiz, com a técnica do construtor de VSL.
+ *
+ * O núcleo desenha o vídeo num `<iframe>` do YouTube com a interface deles à vista: o
+ * logótipo no canto, o título por cima, as sugestões no fim. Num quiz de venda isso é um
+ * convite a sair a meio. A aba VSL já resolveu isto e o dono quer o mesmo aqui — mas o
+ * leitor da VSL é React e o quiz é desenhado em JavaScript simples dentro de um shadow
+ * root, por isso a técnica é a mesma e o código é novo.
+ *
+ * A técnica são quatro coisas, e nenhuma funciona sem as outras três:
+ *
+ * 1. **O endereço.** `youtube-nocookie.com` com todos os interruptores que desenham a
+ *    interface deles desligados.
+ * 2. **O recorte.** Desligar não chega: o logótipo fica. O `<iframe>` é ampliado para além
+ *    da caixa e o resto é cortado, por isso a interface deles cai fora do enquadramento.
+ * 3. **Os controlos.** Com os do YouTube desligados, sem estes não havia como pausar. Play,
+ *    pausa, velocidade e recuar ao início, numa faixa ao fundo do vídeo.
+ * 4. **Uma camada por cima que engole os cliques**, para que nenhum chegue ao que resta da
+ *    interface deles por baixo.
+ *
+ * O que não muda: o leitor continua a dizer ao núcleo onde vai o vídeo, pelo mesmo
+ * `ctx.watch(segundos, percentagem, terminou)`. É esse número que faz o botão aparecer à
+ * hora que o dono escolheu, e é por isso que essa parte continua a funcionar como estava.
+ */
+
+type Ctx = {
+  t: (key: string) => string;
+  edit?: boolean;
+  watch: (seconds: number, percent: number, ended: boolean) => void;
+  clock?: () => void;
+  later: (fn: () => void, ms: number) => void;
+};
+
+type Video = { kind: string; provider?: string; src: string; id?: string };
+
+type Props = {
+  autoplay?: boolean;
+  hideBar?: boolean;
+  presence?: boolean;
+  presenceFrom?: number;
+  presenceTo?: number;
+};
+
+/**
+ * A curva do YellowVSL, a mesma da aba VSL.
+ *
+ * A barra corre à frente do relógio no início, para os primeiros minutos não parecerem
+ * parados, e as duas voltam a encontrar-se no fim — uma barra que mente sobre estar
+ * terminada é pior do que não ter barra nenhuma.
+ */
+export function smartPercent(fraction: number): number {
+  const points: [number, number][] = [
+    [0, 0],
+    [0.05, 0.2],
+    [0.1, 0.31],
+    [0.2, 0.46],
+    [0.3, 0.57],
+    [0.4, 0.65],
+    [0.5, 0.71],
+    [0.65, 0.8],
+    [0.8, 0.88],
+    [0.9, 0.94],
+    [1, 1],
+  ];
+  const at = Math.min(1, Math.max(0, fraction));
+  for (let index = 1; index < points.length; index += 1) {
+    const [x1, y1] = points[index - 1] as [number, number];
+    const [x2, y2] = points[index] as [number, number];
+    if (at <= x2) {
+      const span = x2 - x1 || 1;
+      return (y1 + ((at - x1) / span) * (y2 - y1)) * 100;
+    }
+  }
+  return 100;
+}
+
+/** A cidade do fuso horário: a definição da máquina, que uma VPN não toca. */
+function zoneCity(): string {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    return (zone.split("/").pop() ?? "").replace(/_/g, " ");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * De onde vem mesmo quem está a ver.
+ *
+ * O fuso horário sozinho engana-se com quem usa VPN — a máquina continua a dizer Luanda
+ * enquanto o tráfego chega de Lisboa — por isso pergunta-se primeiro à ligação e o fuso
+ * fica como recurso. A pergunta nunca trava a página: a cidade do fuso aparece logo e é
+ * substituída se a resposta for outra.
+ *
+ * Perguntado uma vez por página, não uma vez por vídeo.
+ */
+let cityOnce: Promise<string> | null = null;
+function visitorCity(): Promise<string> {
+  cityOnce ??= (async () => {
+    try {
+      const answer = await fetch("https://ipwho.is/?fields=city", {
+        signal: AbortSignal.timeout(4000),
+      });
+      const body = (await answer.json()) as { city?: unknown };
+      if (typeof body.city === "string" && body.city.trim()) return body.city.trim();
+    } catch {
+      // A cidade do fuso fica. Uma consulta bloqueada não vale uma linha partida.
+    }
+    return zoneCity();
+  })();
+  return cityOnce;
+}
+
+/**
+ * O endereço do leitor, com a interface de cada plataforma desligada.
+ *
+ * O Drive e o Bunny servem o ficheiro e desenham o seu próprio leitor; aí o recorte é o que
+ * faz o trabalho todo.
+ */
+function embedUrl(video: Video): string {
+  const id = video.id ?? "";
+  if (video.provider === "youtube" && id)
+    return (
+      `https://www.youtube-nocookie.com/embed/${id}` +
+      "?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3" +
+      "&disablekb=1&fs=0&playsinline=1&enablejsapi=1"
+    );
+  try {
+    const url = new URL(video.src);
+    if (video.provider === "vimeo") {
+      for (const [key, value] of Object.entries({
+        autoplay: "1",
+        muted: "1",
+        controls: "0",
+        title: "0",
+        byline: "0",
+        portrait: "0",
+        badge: "0",
+        dnt: "1",
+      }))
+        url.searchParams.set(key, value);
+    }
+    if (video.provider === "bunny") {
+      url.searchParams.set("autoplay", "true");
+      url.searchParams.set("muted", "true");
+      url.searchParams.set("preload", "true");
+    }
+    return url.href;
+  } catch {
+    return video.src;
+  }
+}
+
+/**
+ * Quanto o `<iframe>` tem de crescer para a imagem cobrir a caixa e a interface da
+ * plataforma cair fora dela.
+ *
+ * Esticar só para baixo resulta numa caixa larga e falha numa alta: o YouTube põe a imagem
+ * 16:9 dentro da forma do `<iframe>`, por isso um `<iframe>` estreito e muito alto desenha
+ * uma tira de vídeo a flutuar em preto. A largura tem de crescer primeiro, até a imagem
+ * ficar alta o suficiente para cobrir a caixa; só então a altura a mais empurra a interface
+ * para fora da vista. Um pouco a mais, nunca a menos: uma imagem que fica dois pixéis
+ * aquém deixa um fio preto na borda.
+ */
+function cropStyle(ratio: number, bleed: number): Record<string, string> {
+  const overscan = 1.04;
+  const widthPercent = Math.max(100, (16 / 9 / ratio) * 100) * overscan;
+  const picturePercent = Math.max(100, ratio * (9 / 16) * 100) * overscan;
+  return {
+    position: "absolute",
+    border: "0",
+    width: `${widthPercent}%`,
+    height: `calc(${picturePercent}% + ${bleed * 2}px)`,
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%, -50%)",
+    "pointer-events": "none",
+  };
+}
+
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  pause:
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m23 9-6 6m0-6 6 6"/></svg>',
+  replay:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+
+const SPEEDS = [1, 1.25, 1.5, 2] as const;
+
+/**
+ * Desenha o vídeo. Devolve `null` quando não é caso para este leitor — aí o núcleo desenha
+ * o dele, como sempre fez.
+ */
+export function renderQuizVideo(
+  ctx: Ctx,
+  props: Props,
+  video: Video,
+  tall: boolean,
+): HTMLElement | null {
+  // No editor fica o cartaz do núcleo: um vídeo a tocar por baixo de cada repintura do
+  // construtor é barulho, e o dono está a escrever texto, não a ver o filme.
+  if (ctx.edit) return null;
+  // Um ficheiro toca no leitor do próprio navegador, que já não tem marca de ninguém para
+  // esconder; e a VSL da casa desenha-se a si mesma. Nos dois casos o núcleo faz melhor.
+  if (video.kind === "file" || video.provider === "own" || video.provider === "smartool")
+    return null;
+  if (!["youtube", "vimeo", "drive", "bunny"].includes(String(video.provider))) return null;
+
+  const ratio = tall ? 9 / 16 : 16 / 9;
+  const box = h("div", {
+    class: "qz-v qzv" + (tall ? " tall" : ""),
+    style: { position: "relative", overflow: "hidden", background: "#000", "aspect-ratio": ratio },
+  }) as HTMLElement;
+
+  const frame = h("iframe", {
+    src: embedUrl(video),
+    title: ctx.t("b.video"),
+    allow: "autoplay; encrypted-media; picture-in-picture",
+    referrerpolicy: "strict-origin-when-cross-origin",
+    style: cropStyle(ratio, 10),
+  }) as HTMLIFrameElement;
+  box.append(frame);
+
+  // ------------------------------------------------------------------ estado
+  let muted = true;
+  let paused = false;
+  let ended = false;
+  let at = 0;
+  let total = 0;
+  let speed: number = 1;
+  let furthest = 0;
+
+  const say = (func: string, args: unknown[] = []) =>
+    frame.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+  const vimeo = (method: string, value?: unknown) =>
+    frame.contentWindow?.postMessage(JSON.stringify({ method, value }), "*");
+
+  /**
+   * Repete um comando durante uns segundos.
+   *
+   * O `<iframe>` só obedece depois de o seu próprio código estar à escuta, e um toque que
+   * chegue um instante cedo demais era engolido em silêncio — ficava um vídeo que parecia
+   * encravado e controlos que não faziam nada. Repetir não custa nada.
+   */
+  const insist = (run: () => void) => {
+    run();
+    let times = 0;
+    const timer = setInterval(() => {
+      if (!frame.isConnected || times >= 12) return clearInterval(timer);
+      run();
+      times += 1;
+    }, 250);
+  };
+
+  // ------------------------------------------------------------------ desenho
+  const bar = h("span", {
+    style: {
+      display: "block",
+      height: "100%",
+      width: "0%",
+      background: "currentColor",
+      transition: "width .5s ease",
+    },
+  }) as HTMLElement;
+
+  const centre = h("button", {
+    type: "button",
+    class: "qzv-c",
+  }) as HTMLButtonElement;
+  const centreTop = h("b", null, "") as HTMLElement;
+  const centreIcon = h("span", { class: "qzv-i", html: ICON.mute }) as HTMLElement;
+  const centreFoot = h("b", null, "") as HTMLElement;
+  centre.append(centreTop, centreIcon, centreFoot);
+
+  const playIcon = h("span", { class: "qzv-s", html: ICON.play }) as HTMLElement;
+  const resumeWord = h(
+    "button",
+    { type: "button", class: "qzv-r" },
+    ctx.t("q.resume"),
+  ) as HTMLElement;
+  const speedButtons = SPEEDS.map(
+    (rate) =>
+      h(
+        "button",
+        {
+          type: "button",
+          class: "qzv-x" + (rate === 1 ? " on" : ""),
+          onclick: () => {
+            speed = rate;
+            for (const [index, element] of speedButtons.entries())
+              element.classList.toggle("on", SPEEDS[index] === rate);
+            if (video.provider === "youtube") insist(() => say("setPlaybackRate", [rate]));
+            if (video.provider === "vimeo") insist(() => vimeo("setPlaybackRate", rate));
+          },
+        },
+        `${rate}x`,
+      ) as HTMLElement,
+  );
+
+  const strip = h(
+    "div",
+    { class: "qzv-b" + (props.hideBar ? " slim" : "") },
+    h("div", { class: "qzv-p" }, bar),
+    h(
+      "div",
+      { class: "qzv-t" },
+      h("button", { type: "button", class: "qzv-k", onclick: () => tap() }, playIcon),
+      resumeWord,
+      ...speedButtons,
+    ),
+  ) as HTMLElement;
+
+  const replayButton = h("button", {
+    type: "button",
+    class: "qzv-u",
+    "aria-label": ctx.t("a.restart"),
+    html: ICON.replay,
+    onclick: () => replay(),
+  }) as HTMLElement;
+
+  // A camada que engole os cliques, para nenhum chegar ao que resta da interface por baixo.
+  const shield = h("button", {
+    type: "button",
+    class: "qzv-g",
+    "aria-label": ctx.t("b.video"),
+    onclick: () => tap(),
+  }) as HTMLElement;
+
+  box.append(shield, replayButton, centre, strip);
+
+  // ------------------------------------------------------------------ presença
+  if (props.presence) {
+    const line = h("p", { class: "qzv-w" }) as HTMLElement;
+    const eye = h("span", { class: "qzv-e", html: ICON.eye });
+    const count = h("strong", null, "") as HTMLElement;
+    const where = h("span", null, "") as HTMLElement;
+    line.append(eye, count, document.createTextNode(" "), where);
+    box.before(line);
+
+    const from = Math.max(1, Number(props.presenceFrom) || 120);
+    const to = Math.max(from + 1, Number(props.presenceTo) || 480);
+    let watchers = from + Math.floor(Math.random() * (to - from));
+    const write = (city: string) => {
+      count.textContent = String(watchers);
+      where.textContent = city
+        ? ` ${ctx.t("q.alsoWatching")} ${city}`
+        : ` ${ctx.t("q.alsoWatchingPlain")}`;
+    };
+    write(zoneCity());
+    void visitorCity().then(write);
+    // Oscila de um em um, como um contador a sério, em vez de ficar parado.
+    const drift = setInterval(
+      () => {
+        if (!box.isConnected) return clearInterval(drift);
+        const step = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2));
+        watchers = Math.min(to, Math.max(from, watchers + step));
+        count.textContent = String(watchers);
+      },
+      4000 + Math.random() * 4000,
+    );
+  }
+
+  // ------------------------------------------------------------------ pintura
+  function paint() {
+    const hazy = muted || paused || ended;
+    frame.style.filter = hazy ? "blur(14px)" : "none";
+    frame.style.transition = "filter 400ms ease";
+    frame.style.transform = `translate(-50%, -50%)${hazy ? " scale(1.08)" : ""}`;
+    centre.hidden = !hazy;
+    centreTop.textContent = ended
+      ? ctx.t("q.ended")
+      : paused
+        ? ctx.t("q.resume")
+        : ctx.t("q.started");
+    centreIcon.innerHTML = paused || ended ? ICON.play : ICON.mute;
+    centreFoot.textContent = paused || ended ? ctx.t("q.clickResume") : ctx.t("q.listen");
+    playIcon.innerHTML = paused || muted ? ICON.play : ICON.pause;
+    resumeWord.hidden = !paused;
+    // Vazia até arrancarem mesmo: o arranque sem som não é progresso de ninguém.
+    bar.style.width = muted ? "0%" : `${total > 0 ? smartPercent(at / total) : 0}%`;
+  }
+
+  function report(seconds: number, duration: number, done: boolean) {
+    at = seconds;
+    if (duration > 0) total = duration;
+    if (seconds > furthest) furthest = seconds;
+    if (done && !ended) {
+      ended = true;
+      paint();
+    }
+    ctx.watch(seconds, total > 0 ? (seconds / total) * 100 : 0, done);
+  }
+
+  function tap() {
+    if (muted) {
+      muted = false;
+      paused = false;
+      insist(() => {
+        if (video.provider === "youtube") {
+          say("unMute");
+          say("setVolume", [100]);
+          say("seekTo", [0, true]);
+          say("playVideo");
+        } else if (video.provider === "vimeo") {
+          vimeo("setMuted", false);
+          vimeo("setVolume", 1);
+          vimeo("setCurrentTime", 0);
+          vimeo("play");
+        }
+      });
+      paint();
+      return;
+    }
+    if (ended) return replay();
+    paused = !paused;
+    if (video.provider === "youtube") say(paused ? "pauseVideo" : "playVideo");
+    if (video.provider === "vimeo") vimeo(paused ? "pause" : "play");
+    paint();
+  }
+
+  function replay() {
+    ended = false;
+    paused = false;
+    muted = false;
+    at = 0;
+    insist(() => {
+      if (video.provider === "youtube") {
+        say("seekTo", [0, true]);
+        say("unMute");
+        say("playVideo");
+      } else if (video.provider === "vimeo") {
+        vimeo("setCurrentTime", 0);
+        vimeo("setMuted", false);
+        vimeo("play");
+      }
+    });
+    paint();
+  }
+
+  // ------------------------------------------------------------------ ligação
+  if (video.provider === "youtube") {
+    /**
+     * Fala com o `<iframe>` por `postMessage`, sem carregar o código do YouTube.
+     *
+     * `enablejsapi=1` faz o `<iframe>` responder a um aperto de mão com uma corrente de
+     * mensagens que trazem o tempo, a duração e o estado. É tudo o que este leitor precisa,
+     * e mantém o `<iframe>` intocável: nenhum código do YouTube corre na nossa página.
+     */
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frame.contentWindow) return;
+      let payload: {
+        event?: string;
+        info?: { currentTime?: number; duration?: number; playerState?: number };
+      };
+      try {
+        payload = JSON.parse(String(event.data)) as typeof payload;
+      } catch {
+        return;
+      }
+      const info = payload.info;
+      if (!info) return;
+      const seconds = typeof info.currentTime === "number" ? info.currentTime : at;
+      const duration = typeof info.duration === "number" ? info.duration : total;
+      report(seconds, duration, info.playerState === 0);
+      if (!muted && !paused) paint();
+    };
+    window.addEventListener("message", onMessage);
+    const handshake = setInterval(() => {
+      if (!frame.isConnected) {
+        clearInterval(handshake);
+        window.removeEventListener("message", onMessage);
+        return;
+      }
+      frame.contentWindow?.postMessage(
+        JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+        "*",
+      );
+    }, 500);
+  } else if (video.provider === "vimeo") {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frame.contentWindow) return;
+      let payload: { event?: string; data?: { seconds?: number; duration?: number } };
+      try {
+        payload = JSON.parse(String(event.data)) as typeof payload;
+      } catch {
+        return;
+      }
+      if (payload.event === "ready") {
+        for (const name of ["timeupdate", "ended"]) vimeo("addEventListener", name);
+      }
+      if (payload.event === "timeupdate" && payload.data)
+        report(payload.data.seconds ?? 0, payload.data.duration ?? total, false);
+      if (payload.event === "ended") report(total, total, true);
+      if (!muted && !paused) paint();
+    };
+    window.addEventListener("message", onMessage);
+  } else {
+    /**
+     * Drive e Bunny servem o ficheiro e desenham o seu próprio leitor, sem nos dizerem onde
+     * vai. O relógio passa a contar a partir do momento em que a pessoa carrega para ouvir —
+     * que é quando o discurso começa a sério — e é esse número que o botão usa. Deixa de
+     * haver velocidade, porque não há a quem a pedir.
+     */
+    for (const element of speedButtons) element.hidden = true;
+    let since: number | null = null;
+    const tick = () => {
+      if (!box.isConnected) return;
+      if (since !== null && !paused) report((Date.now() - since) / 1000, total, false);
+      ctx.later(tick, 500);
+    };
+    const start = () => {
+      since ??= Date.now();
+    };
+    shield.addEventListener("click", start);
+    centre.addEventListener("click", start);
+    ctx.later(tick, 500);
+    ctx.clock?.();
+  }
+
+  paint();
+  return box;
+}
+
+/**
+ * De um link para o que o leitor precisa de saber.
+ *
+ * Quatro serviços, que são os que o dono usa: YouTube, Vimeo, Google Drive e Bunny.net.
+ * Qualquer outro endereço `https` que acabe num ficheiro de vídeo é servido como ficheiro,
+ * pelo leitor do próprio navegador — aí não há marca de ninguém para esconder.
+ *
+ * Devolve `null` para o que não reconhece, e o núcleo diz "este link não dá".
+ */
+export function resolveQuizVideo(link: string): Video | null {
+  const text = String(link || "").trim();
+  if (!text) return null;
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname.replace(/^www\./, "");
+
+  if (host === "youtu.be") {
+    const id = url.pathname.slice(1);
+    return /^[\w-]{6,20}$/.test(id) ? { kind: "embed", provider: "youtube", src: text, id } : null;
+  }
+  if (host === "youtube.com" || host === "youtube-nocookie.com" || host === "m.youtube.com") {
+    const id =
+      url.searchParams.get("v") ||
+      url.pathname.match(/\/(?:embed|shorts|live|v)\/([\w-]{6,20})/)?.[1] ||
+      "";
+    return /^[\w-]{6,20}$/.test(id) ? { kind: "embed", provider: "youtube", src: text, id } : null;
+  }
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const id = url.pathname.match(/(\d{6,12})/)?.[1] ?? "";
+    if (!id) return null;
+    // O endereço de partilha não toca; o do leitor é outro.
+    return { kind: "embed", provider: "vimeo", src: `https://player.vimeo.com/video/${id}`, id };
+  }
+  if (host === "drive.google.com") {
+    const id = url.pathname.match(/\/d\/([\w-]{10,60})/)?.[1] || url.searchParams.get("id") || "";
+    if (!id) return null;
+    return {
+      kind: "embed",
+      provider: "drive",
+      src: `https://drive.google.com/file/d/${id}/preview`,
+      id,
+    };
+  }
+  if (host === "iframe.mediadelivery.net" || host.endsWith(".b-cdn.net")) {
+    return { kind: "embed", provider: "bunny", src: text, id: url.pathname };
+  }
+  if (/\.(mp4|webm|ogv|mov|m3u8)$/i.test(url.pathname))
+    return { kind: "file", provider: "file", src: text };
+  return null;
+}

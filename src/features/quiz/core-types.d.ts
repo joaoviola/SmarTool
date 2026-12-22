@@ -84,6 +84,18 @@ declare module "*/core/server/conversions.js" {
 }
 
 declare module "*/core/site/runtime.js" {
+  /**
+   * O fabricante de elementos do núcleo: `h(tag, atributos, ...filhos)`.
+   *
+   * `html` escreve HTML em bruto, `style` aceita um objecto, e um nome que comece por `on`
+   * é tratado como ouvinte. O leitor de vídeo da aplicação desenha com ele, para o que sai
+   * ser igual ao resto do quiz.
+   */
+  export function h(
+    tag: string,
+    attrs?: Record<string, unknown> | null,
+    ...children: unknown[]
+  ): HTMLElement;
   /** `sid` é uma visita, `vid` é um navegador. As APIs de conversão precisam dos dois. */
   export function mountQuiz(
     host: HTMLElement,

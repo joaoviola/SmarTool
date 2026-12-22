@@ -177,6 +177,11 @@ function videoEl(ctx, p, tall) {
   if (!p.src) return hole(ctx, ctx.t("q.video"));
   const v = ctx.resolveVideo(p.src);
   if (!v) return hole(ctx, ctx.t("p.badVideo"));
+  // Extension point, added by this host: the app's own player, when it brought one.
+  if (ctx.renderVideo) {
+    const own = ctx.renderVideo(ctx, p, v, tall);
+    if (own) return own;
+  }
   const box = h("div", { class: "qz-v" + (tall ? " tall" : "") }),
     poster = safeImage(p.poster || v.poster);
   // Browsers only let a video start by itself without sound, so it starts muted with a large "tap to listen".
@@ -1196,7 +1201,9 @@ export const readParams = (search) =>
 export function mountQuiz(root, source, o = {}) {
   const funnel = migrate(structuredClone(source));
   const live = o.mode !== "preview",
-    t = shopWords(funnel, translator(o.lang || funnel.locale)),
+    // Extension point, added by this host: o.words lets the app add phrases the core does
+    // not know — the video player's own lines. Keep it if the skill folder is replaced.
+    t = shopWords(funnel, translator(o.lang || funnel.locale, o.words)),
     store = safeStorage(o.storage),
     key = `qz:${funnel.id}`;
   const params = o.params || (live ? readParams(location.search) : {});
@@ -1448,6 +1455,11 @@ export function mountQuiz(root, source, o = {}) {
         return state;
       },
       later,
+      // Extension point, added by this host: when the app brings its own player, the video
+      // block is drawn by it instead of by videoEl below. It still reports through
+      // ctx.watch(), so the button's timing and the "after the video" rules are untouched.
+      // Keep this line if a newer version of the skill replaces this folder.
+      renderVideo: o.renderVideo,
       resolveVideo: o.resolveVideo || ((s) => parseVideo(s)),
       listen: (f) => {
         addEventListener("message", f);
