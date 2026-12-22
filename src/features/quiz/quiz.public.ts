@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import type { Json } from "@/integrations/supabase/types";
@@ -78,6 +79,7 @@ export const collectQuizEvents = createServerFn({ method: "POST" })
       UUID.test(data.handle) ? query.eq("id", data.handle) : query.ilike("slug", data.handle)
     ).maybeSingle();
     if (!row?.published) return { saved: 0 };
+    const funnelId = row.id;
 
     // O núcleo valida cada acontecimento contra o próprio quiz: um visitante não consegue
     // inventar uma etapa, um bloco ou uma pontuação que não existam.
@@ -98,11 +100,108 @@ export const collectQuizEvents = createServerFn({ method: "POST" })
       .filter((event) => event.id && event.type);
 
     if (rows.length === 0) return { saved: 0 };
-    const { error } = await supabaseAdmin.from("quiz_events").insert(rows);
-    // 23505 é a chave primária a fazer o seu trabalho: este lote já cá estava.
-    if (error && error.code !== "23505") {
+
+    // `upsert` com `ignoreDuplicates` em vez de `insert`: um lote reenviado — rede má,
+    // separador recarregado — deixava de entrar inteiro só porque um dos acontecimentos já
+    // cá estava. Assim entram os novos, os repetidos ficam de fora, e o que volta é a lista
+    // dos que são mesmo novos. É essa lista que manda as conversões: uma por acontecimento,
+    // nunca duas.
+    const { data: fresh, error } = await supabaseAdmin
+      .from("quiz_events")
+      .upsert(rows, { onConflict: "funnel_id,id", ignoreDuplicates: true })
+      .select("id");
+    if (error) {
       console.error("collectQuizEvents failed", error);
       return { saved: 0 };
     }
-    return { saved: rows.length };
+
+    const isNew = new Set((fresh ?? []).map((event) => event.id));
+    await sendConversions(
+      funnelId,
+      row.published,
+      data.events,
+      rows.filter((event) => event.type === "conversion" && isNew.has(event.id)),
+    );
+    return { saved: (fresh ?? []).length };
   });
+
+/**
+ * As APIs de conversão da Meta e do TikTok, chamadas do servidor.
+ *
+ * O navegador dispara o pixel e diz ao servidor o nome do evento e o identificador. O
+ * servidor confirma que o dono escolheu esse evento neste quiz, tira o valor do quiz e não
+ * do navegador, junta o token, o endereço e o nome do navegador, e envia. Os dois lados usam
+ * o mesmo identificador, por isso a plataforma conta uma vez só.
+ *
+ * Nada disto pode travar a resposta ao visitante nem rebentar com ela: o que falhar fica no
+ * registo do servidor e a página segue.
+ */
+async function sendConversions(
+  funnelId: string,
+  published: unknown,
+  raw: NonNullable<Json>[],
+  events: { id: string; sid: string; vid: string; data: Json; at: string }[],
+): Promise<void> {
+  if (events.length === 0) return;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { sendConversion } = await import("./core/server/conversions.js");
+    const { migrate } = await import("./core/shared/schema.js");
+    const { readToken } = await import("./quiz-tracking.server");
+
+    const funnel = migrate(structuredClone(published)) as {
+      settings: { matchContacts?: boolean };
+    };
+    const request = getRequest();
+    const header = (name: string) => request?.headers.get(name) ?? "";
+    const ip = header("x-forwarded-for").split(",")[0]?.trim() || header("x-real-ip");
+    const userAgent = header("user-agent");
+    // Só o que a plataforma reconhece como seu. Nada disto é guardado: vai e desaparece.
+    const cookie = (value: unknown) =>
+      /^[\w.-]{1,600}$/.test(String(value ?? "")) ? String(value) : undefined;
+
+    for (const event of events) {
+      const sent = (raw.find((x) => (x as { id?: string }).id === event.id) ?? {}) as {
+        data?: Record<string, unknown>;
+      };
+      const { data: session } = await supabaseAdmin
+        .from("quiz_events")
+        .select("type,data")
+        .eq("funnel_id", funnelId)
+        .eq("sid", event.sid);
+
+      const past = session ?? [];
+      const order = past.filter((x) => x.type === "order").at(-1)?.data as
+        { order?: unknown } | undefined;
+      // Os campos do contacto só entram quando o dono ligou "melhorar a correspondência".
+      const fields = funnel.settings.matchContacts
+        ? Object.assign(
+            {},
+            ...past
+              .filter((x) => x.type === "lead")
+              .map((x) => (x.data as { fields?: unknown })?.fields ?? {}),
+          )
+        : {};
+
+      const results = await sendConversion({
+        funnel,
+        order: order?.order,
+        getToken: (_id: string, channel: string, pixelId: string) =>
+          readToken(funnelId, channel, pixelId),
+        hit: {
+          ...(event.data as Record<string, unknown>),
+          at: new Date(event.at).getTime(),
+          fbp: cookie(sent.data?.["fbp"]),
+          fbc: cookie(sent.data?.["fbc"]),
+          ttp: cookie(sent.data?.["ttp"]),
+          ttclid: cookie(sent.data?.["ttclid"]),
+        },
+        person: { ip, userAgent, vid: event.vid, fields },
+      });
+      for (const result of results)
+        if (!result.ok) console.error("conversion refused", result.channel, result.message);
+    }
+  } catch (error) {
+    console.error("sendConversions failed", error);
+  }
+}

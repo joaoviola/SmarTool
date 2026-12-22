@@ -15,6 +15,12 @@ declare module "*/core/shared/schema.js" {
   export function newFunnel(t: unknown, name: string): Record<string, unknown>;
   export const CATALOG: Record<string, unknown>;
   export function preflight(funnel: unknown, t?: unknown): unknown;
+  /** Põe um quiz gravado por uma versão anterior em dia. Seguro de correr vezes sem conta. */
+  export function migrate<T>(funnel: T): T;
+  /** Os canais de pixel que o núcleo conhece, pela ordem em que os mostra. */
+  export const CHANNELS: string[];
+  /** Diz se um identificador tem a forma que aquele canal emite. */
+  export function validTrackingId(channel: string, id: unknown): boolean;
 }
 
 declare module "*/core/shared/templates.js" {
@@ -30,6 +36,11 @@ declare module "*/core/shared/shop-templates.js" {
 
 declare module "*/core/shared/i18n.js" {
   export function translator(preferred: string, extra?: Record<string, unknown>): unknown;
+  /**
+   * Os dicionários completos, por idioma. O núcleo troca o dicionário inteiro pelo que lhe
+   * dermos, por isso quem quiser mudar uma frase tem de lhe devolver este com ela por cima.
+   */
+  export const DICTIONARIES: Record<string, Record<string, string>>;
 }
 
 declare module "*/core/client/app.js" {
@@ -58,10 +69,43 @@ declare module "*/core/server/collect.js" {
   export function cleanEvent(funnel: unknown, event: unknown, now?: number): unknown;
 }
 
+declare module "*/core/server/conversions.js" {
+  /** Cifra e decifra um token com AES-256-GCM. A chave são 32 bytes em base64. */
+  export function seal(text: string, key: string): string;
+  export function open(box: string, key: string): string;
+  /** Um evento de teste num pixel só, com o código que a plataforma dá na sua página de testes. */
+  export function sendTest(options: Record<string, unknown>): Promise<{
+    ok: boolean;
+    message?: string;
+  }>;
+  export function sendConversion(
+    options: Record<string, unknown>,
+  ): Promise<{ channel: string; id: string; ok: boolean; message?: string }[]>;
+}
+
 declare module "*/core/site/runtime.js" {
+  /** `sid` é uma visita, `vid` é um navegador. As APIs de conversão precisam dos dois. */
   export function mountQuiz(
     host: HTMLElement,
     funnel: unknown,
     options: Record<string, unknown>,
-  ): { destroy?: () => void };
+  ): { destroy?: () => void; sid: string; vid: string };
+}
+
+declare module "*/core/site/pixels.js" {
+  /**
+   * Carrega os pixels do dono depois da autorização dos cookies e dispara os eventos.
+   *
+   * `server(nome, idDoEvento)` é chamado para os canais que têm API de conversões, com o
+   * mesmo identificador que foi para o navegador — é assim que a plataforma conta uma vez.
+   */
+  export function createPixels(
+    funnel: unknown,
+    options: { storage?: unknown; server?: (name: string, eventId: string) => void },
+  ): {
+    ask: boolean;
+    accept: () => void;
+    refuse: () => void;
+    track: (name: string, data?: Record<string, unknown>, id?: string) => void;
+  };
 }

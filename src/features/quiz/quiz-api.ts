@@ -8,6 +8,14 @@ import {
   listVslVideos,
   uploadQuizImage,
 } from "./quiz.functions";
+import {
+  loadQuizTokens,
+  removeQuizToken,
+  saveQuizToken,
+  testQuizToken,
+  type CapiChannel,
+  type TokenStatus,
+} from "./quiz-tracking";
 
 /**
  * O que o núcleo pede à aplicação para a aba funcionar, num sítio só.
@@ -39,6 +47,17 @@ export type QuizApi = {
   removeOrder: () => Promise<void>;
   uploadImage: (file: File) => Promise<string>;
   listVideos: () => Promise<unknown[]>;
+  /** Os tokens das APIs de conversão deste quiz. O núcleo só desenha o campo com isto. */
+  secrets: (funnelId: string) => {
+    status: () => Promise<TokenStatus>;
+    save: (channel: string, pixelId: string, token: string) => Promise<void>;
+    remove: (channel: string, pixelId: string) => Promise<void>;
+    test: (
+      channel: string,
+      pixelId: string,
+      testCode: string,
+    ) => Promise<{ ok: boolean; message: string }>;
+  };
 };
 
 /** Os números que a lista mostra em cada cartão. Zero enquanto não houver recolha. */
@@ -92,6 +111,14 @@ function withCodeNote(funnel: Funnel): Funnel {
 
 export function makeQuizApi(reload: () => void): QuizApi {
   const rows = new Map<string, Funnel>();
+
+  /**
+   * O que o servidor sabe dos tokens deste quiz: os últimos quatro caracteres de cada um.
+   *
+   * Guardado aqui para o painel não ter de voltar a perguntar a cada repintura. Vazio até
+   * o construtor abrir um quiz e pedir o estado.
+   */
+  let tokens: TokenStatus = {};
 
   return {
     list: async () => {
@@ -171,6 +198,38 @@ export function makeQuizApi(reload: () => void): QuizApi {
 
     // Os leitores de VSL do dono, para escolher um dentro do quiz sem ir à outra aba.
     listVideos: async () => (await listVslVideos()).videos,
+
+    /**
+     * Os tokens das APIs de conversão da Meta e do TikTok, deste quiz.
+     *
+     * Um por pixel, como as plataformas os emitem, e tantos quantos este quiz precisar.
+     * Ficam cifrados no servidor e nunca voltam para cá: daqui só se vê os últimos quatro
+     * caracteres, que chegam para o dono reconhecer qual é.
+     */
+    secrets: (funnelId) => ({
+      status: async () => {
+        tokens = await loadQuizTokens({ data: { funnelId } });
+        return tokens;
+      },
+      save: async (channel, pixelId, token) => {
+        const { last4 } = await saveQuizToken({
+          data: { funnelId, channel: channel as CapiChannel, pixelId, token },
+        });
+        tokens = { ...tokens, [`${channel}:${pixelId}`]: last4 };
+      },
+      remove: async (channel, pixelId) => {
+        await removeQuizToken({
+          data: { funnelId, channel: channel as CapiChannel, pixelId },
+        });
+        const next = { ...tokens };
+        delete next[`${channel}:${pixelId}`];
+        tokens = next;
+      },
+      test: async (channel, pixelId, testCode) =>
+        testQuizToken({
+          data: { funnelId, channel: channel as CapiChannel, pixelId, testCode },
+        }),
+    }),
 
     // As imagens vão para o armazenamento, senão desapareciam ao fechar o separador e o
     // quiz publicado ficava com buracos onde havia fotografias.

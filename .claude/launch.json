@@ -8,8 +8,10 @@
       "port": 8080
     },
     {
-      "name": "smartmind-attach",
-      "url": "http://localhost:8080"
+      "name": "smartmind-dev-8081",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "8081", "--strictPort"],
+      "port": 8081
     },
     {
       "name": "smartmind-live",
