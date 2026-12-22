@@ -3,6 +3,7 @@ import {
   Filter,
   Home,
   LayoutTemplate,
+  ListChecks,
   LogOut,
   Network,
   PlayCircle,
@@ -45,6 +46,7 @@ function AppSidebar() {
     { to: "/funis", label: t("funnel.navLabel"), icon: Filter },
     { to: "/paginas", label: t("studio.navLabel"), icon: LayoutTemplate },
     { to: "/vsl", label: t("vsl.navLabel"), icon: PlayCircle },
+    { to: "/quiz", label: t("quiz.navLabel"), icon: ListChecks },
     // Only an admin can open it, and the page says so; hiding it from everyone else would
     // mean asking the server on every render just to draw a menu.
     { to: "/utilizadores", label: t("members.title"), icon: Users },

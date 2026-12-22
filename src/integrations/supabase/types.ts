@@ -236,6 +236,46 @@ export type Database = {
         }
         Relationships: []
       }
+      quiz_funnels: {
+        Row: {
+          created_at: string
+          draft: Json
+          id: string
+          name: string
+          published: Json | null
+          published_at: string | null
+          revision: number
+          slug: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          draft?: Json
+          id?: string
+          name?: string
+          published?: Json | null
+          published_at?: string | null
+          revision?: number
+          slug?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          draft?: Json
+          id?: string
+          name?: string
+          published?: Json | null
+          published_at?: string | null
+          revision?: number
+          slug?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       vsl_players: {
         Row: {
           active: boolean

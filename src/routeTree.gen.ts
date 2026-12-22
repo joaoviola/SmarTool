@@ -18,6 +18,7 @@ import { Route as AuthenticatedFunisRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/mapas'
 import { Route as AuthenticatedPaginasRouteImport } from './routes/_authenticated/paginas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedQuizRouteImport } from './routes/_authenticated/quiz'
 import { Route as AuthenticatedUtilizadoresRouteImport } from './routes/_authenticated/utilizadores'
 import { Route as AuthenticatedVslRouteImport } from './routes/_authenticated/vsl'
 import { Route as MTokenRouteImport } from './routes/m.$token'
@@ -70,6 +71,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedQuizRoute = AuthenticatedQuizRouteImport.update({
+  id: '/quiz',
+  path: '/quiz',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUtilizadoresRoute =
   AuthenticatedUtilizadoresRouteImport.update({
     id: '/utilizadores',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/mapas': typeof AuthenticatedMapasRoute
   '/paginas': typeof AuthenticatedPaginasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/quiz': typeof AuthenticatedQuizRoute
   '/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/mapas': typeof AuthenticatedMapasRoute
   '/paginas': typeof AuthenticatedPaginasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/quiz': typeof AuthenticatedQuizRoute
   '/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/_authenticated/mapas': typeof AuthenticatedMapasRoute
   '/_authenticated/paginas': typeof AuthenticatedPaginasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/quiz': typeof AuthenticatedQuizRoute
   '/_authenticated/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/_authenticated/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/mapas'
     | '/paginas'
     | '/painel'
+    | '/quiz'
     | '/utilizadores'
     | '/vsl'
     | '/m/$token'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/mapas'
     | '/paginas'
     | '/painel'
+    | '/quiz'
     | '/utilizadores'
     | '/vsl'
     | '/m/$token'
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mapas'
     | '/_authenticated/paginas'
     | '/_authenticated/painel'
+    | '/_authenticated/quiz'
     | '/_authenticated/utilizadores'
     | '/_authenticated/vsl'
     | '/m/$token'
@@ -291,6 +303,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/quiz': {
+      id: '/_authenticated/quiz'
+      path: '/quiz'
+      fullPath: '/quiz'
+      preLoaderRoute: typeof AuthenticatedQuizRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/utilizadores': {
       id: '/_authenticated/utilizadores'
       path: '/utilizadores'
@@ -349,6 +368,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMapasRoute: typeof AuthenticatedMapasRoute
   AuthenticatedPaginasRoute: typeof AuthenticatedPaginasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedQuizRoute: typeof AuthenticatedQuizRoute
   AuthenticatedUtilizadoresRoute: typeof AuthenticatedUtilizadoresRoute
   AuthenticatedVslRoute: typeof AuthenticatedVslRoute
   AuthenticatedFunilFunnelIdRoute: typeof AuthenticatedFunilFunnelIdRoute
@@ -362,6 +382,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMapasRoute: AuthenticatedMapasRoute,
   AuthenticatedPaginasRoute: AuthenticatedPaginasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedQuizRoute: AuthenticatedQuizRoute,
   AuthenticatedUtilizadoresRoute: AuthenticatedUtilizadoresRoute,
   AuthenticatedVslRoute: AuthenticatedVslRoute,
   AuthenticatedFunilFunnelIdRoute: AuthenticatedFunilFunnelIdRoute,
