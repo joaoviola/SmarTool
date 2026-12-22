@@ -115,6 +115,14 @@ export function QuizApp({
         theme,
         api: bridge,
         words: WORDS(DICTIONARIES),
+        /**
+         * O botão Testar abre a página a sério num separador novo.
+         *
+         * O núcleo mostrava um telemóvel desenhado dentro de uma caixa — bom para espreitar,
+         * inútil para ver como a coisa fica num ecrã grande, que é onde metade das pessoas
+         * abre o link. A página de teste é a mesma da publicada e lê o rascunho.
+         */
+        onPreview: (id: string) => window.open(`/q/teste/${id}`, "_blank", "noopener"),
         // Sem isto o núcleo trata um /v/ nosso como um link qualquer e perde o que o
         // distingue: a posição real do vídeo, que o YouTube nunca conta a ninguém.
         ownHosts: [window.location.host],

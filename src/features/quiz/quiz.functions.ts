@@ -142,6 +142,30 @@ export const publishQuizFunnel = createServerFn({ method: "POST" })
     return { url: `${base}/q/${row.slug || row.id}` };
   });
 
+/**
+ * O rascunho de um quiz, para a janela de teste.
+ *
+ * O botão Testar abre a página a sério num separador novo, em vez de um telemóvel desenhado
+ * dentro de uma caixa — é a única forma de ver como fica num ecrã grande. Essa página não é
+ * pública: lê o rascunho, que só o dono pode ver, e por isso passa por aqui.
+ */
+export const loadQuizDraft = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ id: z.uuid() }).parse(data))
+  .handler(async ({ data, context }): Promise<{ name: string; draft: Json } | null> => {
+    const { data: row, error } = await context.supabase
+      .from("quiz_funnels")
+      .select("name,draft")
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) {
+      console.error("loadQuizDraft failed", error);
+      return null;
+    }
+    return row ? { name: row.name ?? "", draft: row.draft } : null;
+  });
+
 /** Até 4 MB: acima disso é uma fotografia que ninguém quis encolher, e o quiz fica lento. */
 const MAX_IMAGE = 4 * 1024 * 1024;
 

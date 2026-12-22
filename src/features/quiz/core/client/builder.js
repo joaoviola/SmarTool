@@ -246,7 +246,10 @@ export function mountBuilder(host, o) {
         ),
       ),
       status,
-      bt(t("a.preview"), () => test(), "", "play"),
+      // Extension point, added by this host: when the app gives onPreview, Test opens the
+      // real page in a new tab instead of the phone-shaped dialog. Keep this line if a newer
+      // version of the skill replaces this folder.
+      bt(t("a.preview"), () => (o.onPreview ? o.onPreview() : test()), "", "play"),
       bt(t("a.publish"), publish, "go"),
     ),
     body,

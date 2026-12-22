@@ -402,6 +402,9 @@ export function mountQuizApp(host, o) {
       uploadImage: api.uploadImage,
       listVideos: api.listVideos,
       secrets: api.secrets?.(id),
+      // Extension point, added by this host: carries onPreview through to the builder, so
+      // Test can open the real page instead of the phone-shaped dialog.
+      onPreview: o.onPreview ? () => o.onPreview(id) : undefined,
       onEvent: o.onTestEvent ? (e) => o.onTestEvent(id, e) : undefined,
     });
   }

@@ -27,6 +27,7 @@ import { Route as VPlayerIdRouteImport } from './routes/v.$playerId'
 import { Route as AuthenticatedFunilFunnelIdRouteImport } from './routes/_authenticated/funil.$funnelId'
 import { Route as AuthenticatedMapaMapIdRouteImport } from './routes/_authenticated/mapa.$mapId'
 import { Route as AuthenticatedPaginaPageIdRouteImport } from './routes/_authenticated/pagina.$pageId'
+import { Route as QTesteIdRouteImport } from './routes/q.teste.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -120,6 +121,11 @@ const AuthenticatedPaginaPageIdRoute =
     path: '/pagina/$pageId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const QTesteIdRoute = QTesteIdRouteImport.update({
+  id: '/q/teste/$id',
+  path: '/q/teste/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
   '/pagina/$pageId': typeof AuthenticatedPaginaPageIdRoute
+  '/q/teste/$id': typeof QTesteIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
   '/pagina/$pageId': typeof AuthenticatedPaginaPageIdRoute
+  '/q/teste/$id': typeof QTesteIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/_authenticated/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/_authenticated/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
   '/_authenticated/pagina/$pageId': typeof AuthenticatedPaginaPageIdRoute
+  '/q/teste/$id': typeof QTesteIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/funil/$funnelId'
     | '/mapa/$mapId'
     | '/pagina/$pageId'
+    | '/q/teste/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/funil/$funnelId'
     | '/mapa/$mapId'
     | '/pagina/$pageId'
+    | '/q/teste/$id'
   id:
     | '__root__'
     | '/'
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/_authenticated/funil/$funnelId'
     | '/_authenticated/mapa/$mapId'
     | '/_authenticated/pagina/$pageId'
+    | '/q/teste/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -249,6 +261,7 @@ export interface RootRouteChildren {
   MTokenRoute: typeof MTokenRoute
   QHandleRoute: typeof QHandleRoute
   VPlayerIdRoute: typeof VPlayerIdRoute
+  QTesteIdRoute: typeof QTesteIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -379,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPaginaPageIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/q/teste/$id': {
+      id: '/q/teste/$id'
+      path: '/q/teste/$id'
+      fullPath: '/q/teste/$id'
+      preLoaderRoute: typeof QTesteIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -421,6 +441,7 @@ const rootRouteChildren: RootRouteChildren = {
   MTokenRoute: MTokenRoute,
   QHandleRoute: QHandleRoute,
   VPlayerIdRoute: VPlayerIdRoute,
+  QTesteIdRoute: QTesteIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
