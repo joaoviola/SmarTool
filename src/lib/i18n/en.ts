@@ -500,7 +500,8 @@ export const en: Record<TranslationKey, string> = {
   "studio.pixelServer": "Also send through the Conversions API",
   "studio.clickEvent": "Conversion on button click",
   "studio.clickEventNone": "None — only record the visit",
-  "studio.clickEventHint": "Sent to Meta, TikTok and GA4 at the moment of the click, under the name those platforms expect.",
+  "studio.clickEventHint":
+    "Sent to Meta, TikTok and GA4 at the moment of the click, under the name those platforms expect.",
   "studio.pixelConsent": "Ask for consent before loading the pixels",
   "studio.pixelConsentHint":
     "Visitors in the European Union usually have to be asked. Check the rules that apply to you; this is not legal advice.",
@@ -631,6 +632,14 @@ export const en: Record<TranslationKey, string> = {
   "vsl.subheadColour": "Description colour",
   "vsl.urgentColour": "Colour as time runs out",
   "vsl.urgentFrom": "Urgency starts at (seconds from the end)",
+  "vsl.markHint":
+    "In the description: *a word between asterisks* is highlighted, and every Enter becomes a line break on the page.",
+  "vsl.markColour": "Highlighted word colour",
+  "vsl.footerText": "Copyright line",
+  "vsl.footerHint": "Brand · Product · © {ano} · All rights reserved",
+  "vsl.privacyText": "Privacy policy summary",
+  "vsl.privacyHint":
+    "As text, not a link: a second click on the page steals clicks from the button.",
   "vsl.endText": "Message when the video ends",
   "vsl.endTextHint": "Your opportunity ends now",
   "vsl.barColour": "Control strip colour",

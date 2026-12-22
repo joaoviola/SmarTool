@@ -210,3 +210,36 @@
     animation: none;
   }
 }
+
+/*
+ * A heartbeat, not a fade. Tailwind's `animate-pulse` dims the thing it is applied to, which
+ * on a countdown reads as the colour going wrong rather than as urgency. This beats.
+ */
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.07);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.05);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+.animate-heartbeat {
+  animation: heartbeat 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-heartbeat {
+    animation: none;
+  }
+}

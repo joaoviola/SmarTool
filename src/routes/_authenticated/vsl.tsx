@@ -500,6 +500,7 @@ function Form({
             />
           </div>
           <p className="text-xs text-muted-foreground">{t("vsl.videoLengthHint")}</p>
+          <p className="col-span-2 text-xs text-muted-foreground">{t("vsl.markHint")}</p>
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="vsl-colour">{t("vsl.colour")}</Label>
@@ -526,6 +527,35 @@ function Form({
             label={t("vsl.urgentFrom")}
             value={settings.urgentFrom}
             onChange={(value) => onSet({ urgentFrom: value })}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="vsl-mark">{t("vsl.markColour")}</Label>
+          <Input
+            id="vsl-mark"
+            type="color"
+            className="h-9 p-1"
+            value={settings.markColour}
+            onChange={(e) => onSet({ markColour: e.target.value })}
+          />
+        </div>
+        <div className="col-span-2 grid gap-1.5">
+          <Label htmlFor="vsl-footer">{t("vsl.footerText")}</Label>
+          <Input
+            id="vsl-footer"
+            value={settings.footerText}
+            placeholder={t("vsl.footerHint")}
+            onChange={(e) => onSet({ footerText: e.target.value })}
+          />
+        </div>
+        <div className="col-span-2 grid gap-1.5">
+          <Label htmlFor="vsl-privacy">{t("vsl.privacyText")}</Label>
+          <Textarea
+            id="vsl-privacy"
+            rows={4}
+            value={settings.privacyText}
+            placeholder={t("vsl.privacyHint")}
+            onChange={(e) => onSet({ privacyText: e.target.value })}
           />
         </div>
         <div className="col-span-2 grid gap-1.5">

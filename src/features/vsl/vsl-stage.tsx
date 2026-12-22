@@ -28,6 +28,19 @@ function visitorCity(): string {
   }
 }
 
+/** A word the owner wrapped in *asterisks*, picked out of a line of plain text. */
+function marked(text: string, colour: string) {
+  return text.split(/(\*[^*\n]+\*)/g).map((piece, index) =>
+    piece.startsWith("*") && piece.endsWith("*") && piece.length > 2 ? (
+      <strong key={index} className="font-extrabold" style={{ color: colour }}>
+        {piece.slice(1, -1)}
+      </strong>
+    ) : (
+      piece
+    ),
+  );
+}
+
 /** A hex colour at a given strength, for the strip under the controls. */
 function withAlpha(hex: string, percent: number): string {
   const step = Math.round((Math.min(100, Math.max(0, percent)) / 100) * 255);
@@ -376,13 +389,13 @@ export function VslStage({
       style={{ background: settings.background }}
     >
       {page && (
-        <div className="mx-auto max-w-5xl px-4 pt-6 text-center text-white">
+        <div className="mx-auto max-w-5xl px-4 pt-8 pb-1 text-center text-white sm:pt-10">
           {settings.logoUrl ? (
-            <img src={settings.logoUrl} alt="" className="mx-auto mb-4 max-h-13 object-contain" />
+            <img src={settings.logoUrl} alt="" className="mx-auto mb-3 max-h-13 object-contain" />
           ) : (
             settings.logoText && (
               <p
-                className="mb-4 text-2xl font-black tracking-[-0.03em] uppercase"
+                className="mb-3 text-2xl font-black tracking-[-0.03em] uppercase"
                 style={{ color: settings.headlineColour }}
               >
                 {settings.logoText}
@@ -399,14 +412,14 @@ export function VslStage({
           )}
           {settings.subhead && (
             <p
-              className="mx-auto mt-2 max-w-2xl text-[clamp(0.9rem,2vw,1.1rem)] leading-snug opacity-75"
+              className="mx-auto mt-2 max-w-2xl text-[clamp(0.9rem,2vw,1.1rem)] leading-snug whitespace-pre-line opacity-85"
               style={{ color: settings.subheadColour }}
             >
-              {settings.subhead}
+              {marked(settings.subhead, settings.markColour)}
             </p>
           )}
           {settings.watchers && (
-            <p className="mx-auto mt-3 mb-5 flex w-fit items-center gap-2 text-sm font-semibold">
+            <p className="mx-auto mt-2.5 mb-3 flex w-fit items-center gap-2 text-sm font-semibold">
               <Eye
                 className="size-[1.15em] shrink-0 animate-pulse"
                 style={{ color: settings.cityColour }}
@@ -498,7 +511,7 @@ export function VslStage({
             </span>
             {ended ? (
               <Clock
-                className="size-[clamp(2rem,7vw,3rem)] animate-pulse stroke-[1.5]"
+                className="size-[clamp(2rem,7vw,3rem)] animate-heartbeat stroke-[1.5]"
                 aria-hidden="true"
               />
             ) : paused ? (
@@ -533,19 +546,7 @@ export function VslStage({
               borderBottomRightRadius: "inherit",
             }}
           >
-            {loading && (
-              <div className="h-2.5 w-full bg-white/20">
-                <span
-                  className="block h-full"
-                  style={{
-                    width: `${loaded}%`,
-                    background: settings.progressColour,
-                    transition: "width 200ms linear",
-                  }}
-                />
-              </div>
-            )}
-            {settings.progress && !loading && (
+            {settings.progress && (
               <div className="h-2.5 w-full bg-white/20">
                 <span
                   className="block h-full transition-all duration-500"
@@ -602,8 +603,8 @@ export function VslStage({
       {clock && (
         <div
           className={cn(
-            "mx-auto mt-6 max-w-md p-4 text-center text-white",
-            urgent && "animate-pulse",
+            "mx-auto mt-4 max-w-md px-4 py-2 text-center text-white",
+            urgent && "animate-heartbeat",
           )}
         >
           <p className="flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.08em] uppercase opacity-75">
@@ -620,14 +621,14 @@ export function VslStage({
       )}
 
       {showCta && (
-        <div className="flex justify-center p-6 pt-4">
+        <div className="flex justify-center px-6 pt-3 pb-5">
           <a
             href={settings.ctaUrl}
             rel="noopener"
             onClick={() => onCtaClick?.()}
             className={cn(
               "rounded-[10px] px-8 py-4 text-[17px] font-extrabold text-white transition-colors duration-700",
-              urgent && "animate-pulse",
+              urgent && "animate-heartbeat",
             )}
             style={{ background: urgent ? settings.urgentColour : settings.progressColour }}
           >
@@ -640,8 +641,22 @@ export function VslStage({
         <div className="mx-auto max-w-5xl px-4 pb-16 text-white">
           {settings.offer && (
             <p className="mx-auto mt-6 max-w-3xl leading-relaxed whitespace-pre-line opacity-90">
-              {settings.offer}
+              {marked(settings.offer, settings.markColour)}
             </p>
+          )}
+          {(settings.footerText || settings.privacyText) && (
+            <footer className="mx-auto mt-10 max-w-3xl border-t border-white/10 pt-5 text-center">
+              {settings.privacyText && (
+                <p className="mx-auto max-w-2xl text-[11px] leading-relaxed whitespace-pre-line opacity-50">
+                  {settings.privacyText}
+                </p>
+              )}
+              {settings.footerText && (
+                <p className="mt-3 text-xs font-semibold opacity-60">
+                  {settings.footerText.replace("{ano}", String(new Date().getFullYear()))}
+                </p>
+              )}
+            </footer>
           )}
         </div>
       )}

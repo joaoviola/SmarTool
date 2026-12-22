@@ -141,6 +141,21 @@ export const vslSettingsSchema = z.object({
     .catch(90)
     .transform((v) => Math.min(5000, Math.max(2, v))),
 
+  /** The line at the foot of the page: brand, product, year, rights. */
+  footerText: z
+    .string()
+    .catch("")
+    .transform((v) => v.slice(0, 300)),
+  /** A short privacy note, shown as text. No second link to compete with the button. */
+  privacyText: z
+    .string()
+    .catch("")
+    .transform((v) => v.slice(0, 1200)),
+  /** Words wrapped in *asterisks* in the description take this colour. */
+  markColour: z
+    .string()
+    .catch("#FACC15")
+    .transform((v) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : "#FACC15")),
   /** Asks the visitor to turn the sound on before anything else happens. */
   volumeNotice: z.boolean().default(true),
   noticeText: z
@@ -239,6 +254,9 @@ export const DEFAULT_SETTINGS: VslSettings = {
   watchersFrom: 40,
   cityColour: "#22C55E",
   watchersTo: 90,
+  footerText: "",
+  privacyText: "",
+  markColour: "#FACC15",
   volumeNotice: true,
   noticeText: "",
   fakeLoading: true,

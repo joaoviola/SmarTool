@@ -502,7 +502,8 @@ export const pt = {
   "studio.pixelServer": "Enviar também pela API de conversões",
   "studio.clickEvent": "Conversão ao clicar no botão",
   "studio.clickEventNone": "Nenhuma — só registar a visita",
-  "studio.clickEventHint": "Enviado ao Meta, TikTok e GA4 no momento do clique, com o nome que as plataformas esperam.",
+  "studio.clickEventHint":
+    "Enviado ao Meta, TikTok e GA4 no momento do clique, com o nome que as plataformas esperam.",
   "studio.pixelConsent": "Pedir consentimento antes de carregar os pixels",
   "studio.pixelConsentHint":
     "Visitantes na União Europeia costumam ter de ser perguntados. Confirme as regras que se aplicam a si; isto não é aconselhamento jurídico.",
@@ -634,6 +635,13 @@ export const pt = {
   "vsl.subheadColour": "Cor da descrição",
   "vsl.urgentColour": "Cor ao acabar o tempo",
   "vsl.urgentFrom": "Urgência começa a (segundos do fim)",
+  "vsl.markHint":
+    "Na descrição: *palavra entre asteriscos* fica destacada, e cada Enter vira uma quebra de linha na página.",
+  "vsl.markColour": "Cor das palavras destacadas",
+  "vsl.footerText": "Linha de direitos de autor",
+  "vsl.footerHint": "Marca · Produto · © {ano} · Todos os direitos reservados",
+  "vsl.privacyText": "Resumo da política de privacidade",
+  "vsl.privacyHint": "Em texto, sem link: um segundo clique na página rouba cliques ao botão.",
   "vsl.endText": "Mensagem no fim do vídeo",
   "vsl.endTextHint": "A sua oportunidade termina agora",
   "vsl.barColour": "Cor da faixa dos controlos",
