@@ -157,6 +157,13 @@ function embedUrl(video: Video): string {
  * Quanto o `<iframe>` tem de crescer para a imagem cobrir a caixa e a interface da
  * plataforma cair fora dela.
  *
+ * O `zoom` é o que faz o trabalho de esconder. O cabeçalho do YouTube — a fotografia do
+ * canal, o nome e o título do vídeo — ocupa cerca de 13% do alto da imagem, e o `<iframe>`
+ * está centrado, por isso o que sobra é cortado metade em cima e metade em baixo: para
+ * tirar 13% do topo a imagem tem de ser 26% mais alta do que a caixa. 1,32 dá essa margem
+ * com folga. Menos do que isto e o nome do canal fica à vista, que foi exactamente o que
+ * aconteceu com os 4% da primeira tentativa.
+ *
  * Esticar só para baixo resulta numa caixa larga e falha numa alta: o YouTube põe a imagem
  * 16:9 dentro da forma do `<iframe>`, por isso um `<iframe>` estreito e muito alto desenha
  * uma tira de vídeo a flutuar em preto. A largura tem de crescer primeiro, até a imagem
@@ -164,15 +171,17 @@ function embedUrl(video: Video): string {
  * para fora da vista. Um pouco a mais, nunca a menos: uma imagem que fica dois pixéis
  * aquém deixa um fio preto na borda.
  */
-function cropStyle(ratio: number, bleed: number): Record<string, string> {
-  const overscan = 1.04;
-  const widthPercent = Math.max(100, (16 / 9 / ratio) * 100) * overscan;
-  const picturePercent = Math.max(100, ratio * (9 / 16) * 100) * overscan;
+function cropStyle(ratio: number, zoom: number): Record<string, string> {
+  // Um pouco a mais, nunca a menos: uma imagem que fica dois pixéis aquém da caixa deixa
+  // um fio preto na borda.
+  const cover = 1.04;
+  const widthPercent = Math.max(100, (16 / 9 / ratio) * 100) * cover * zoom;
+  const picturePercent = Math.max(100, ratio * (9 / 16) * 100) * cover * zoom;
   return {
     position: "absolute",
     border: "0",
     width: `${widthPercent}%`,
-    height: `calc(${picturePercent}% + ${bleed * 2}px)`,
+    height: `${picturePercent}%`,
     left: "50%",
     top: "50%",
     transform: "translate(-50%, -50%)",
@@ -212,6 +221,9 @@ export function renderQuizVideo(
   if (!["youtube", "vimeo", "drive", "bunny"].includes(String(video.provider))) return null;
 
   const ratio = tall ? 9 / 16 : 16 / 9;
+  // O Drive e o Bunny desenham o seu próprio leitor e não têm cabeçalho para esconder:
+  // ampliá-los só cortaria imagem a troco de nada.
+  const zoom = video.provider === "youtube" || video.provider === "vimeo" ? 1.32 : 1;
   const box = h("div", {
     class: "qz-v qzv" + (tall ? " tall" : ""),
     style: { position: "relative", overflow: "hidden", background: "#000", "aspect-ratio": ratio },
@@ -222,7 +234,7 @@ export function renderQuizVideo(
     title: ctx.t("b.video"),
     allow: "autoplay; encrypted-media; picture-in-picture",
     referrerpolicy: "strict-origin-when-cross-origin",
-    style: cropStyle(ratio, 10),
+    style: cropStyle(ratio, zoom),
   }) as HTMLIFrameElement;
   box.append(frame);
 
@@ -334,13 +346,20 @@ export function renderQuizVideo(
   box.append(shield, replayButton, centre, strip);
 
   // ------------------------------------------------------------------ presença
-  if (props.presence) {
+  let above: HTMLElement | null = null;
+  // Ligada salvo ordem em contrário. O campo ainda não existe no editor do núcleo, e um
+  // simulador que só aparece depois de alguém o ir ligar num sítio que não existe é um
+  // simulador que nunca aparece — foi o que aconteceu na primeira tentativa.
+  if (props.presence !== false) {
     const line = h("p", { class: "qzv-w" }) as HTMLElement;
     const eye = h("span", { class: "qzv-e", html: ICON.eye });
     const count = h("strong", null, "") as HTMLElement;
     const where = h("span", null, "") as HTMLElement;
     line.append(eye, count, document.createTextNode(" "), where);
-    box.before(line);
+    // `box.before()` não faz nada num elemento que ainda não tem pai, e nesta altura a
+    // caixa só existe aqui — o núcleo ainda a vai inserir. Por isso a linha é guardada e
+    // devolvida à volta da caixa, no fim.
+    above = line;
 
     const from = Math.max(1, Number(props.presenceFrom) || 120);
     const to = Math.max(from + 1, Number(props.presenceTo) || 480);
@@ -523,7 +542,11 @@ export function renderQuizVideo(
   }
 
   paint();
-  return box;
+  if (!above) return box;
+  // A linha da presença vive por cima do vídeo, fora da moldura: dentro ficaria por baixo
+  // do recorte e seria cortada com o resto.
+  const shell = h("div", null, above, box) as HTMLElement;
+  return shell;
 }
 
 /**
