@@ -597,6 +597,8 @@ export const pt = {
   "vsl.save": "Guardar",
   "vsl.saved": "VSL guardada",
   "vsl.saveFailed": "Não foi possível guardar.",
+  "vsl.nowLive": "A página está no ar.",
+  "vsl.nowPaused": "A página saiu do ar.",
   "vsl.live": "No ar",
   "vsl.paused": "Fora do ar",
   "vsl.liveHint":
@@ -652,6 +654,18 @@ export const pt = {
   "vsl.markHint":
     "Na descrição: *palavra entre asteriscos* fica destacada, e cada Enter vira uma quebra de linha na página.",
   "vsl.markColour": "Cor das palavras destacadas",
+  "vsl.offlineTitle": "Quando a página sai do ar",
+  "vsl.offlineHint":
+    "O título da VSL aparece lá automaticamente, para a pessoa saber de que oferta se trata.",
+  "vsl.offlineTextHint": "Esta oferta já não está disponível neste endereço...",
+  "vsl.offlineNone": "Sem botão",
+  "vsl.offlineWhats": "Botão de WhatsApp",
+  "vsl.offlineLink": "Botão com link externo",
+  "vsl.offlineLabel": "Texto do botão",
+  "vsl.footerColour": "Cor do rodapé",
+  "vsl.footerSeed": "SmarTool · Todos os direitos reservados · © {ano}",
+  "vsl.privacySeed":
+    "Esta página recolhe apenas os dados necessários para medir o desempenho da campanha: páginas vistas, cliques e a cidade aproximada, obtida a partir do seu navegador. Não vendemos nem partilhamos estes dados com terceiros para fins de marketing. Pode recusar os cookies de medição nas definições do seu navegador. Para pedir o acesso ou a eliminação dos seus dados, contacte-nos pelo endereço indicado na oferta.",
   "vsl.footerText": "Linha de direitos de autor",
   "vsl.footerHint": "Marca · Produto · © {ano} · Todos os direitos reservados",
   "vsl.privacyText": "Resumo da política de privacidade",

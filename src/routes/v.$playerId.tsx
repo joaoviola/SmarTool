@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import type { PageTracking } from "@/features/page-studio/pages";
 import { VslStage } from "@/features/vsl/vsl-stage";
+import type { VslSettings } from "@/features/vsl/vsl";
 import { vslPublicOptions } from "@/features/vsl/vsl.queries";
 
 /**
@@ -74,6 +75,71 @@ function usePixels(tracking: PageTracking) {
   }, [tracking]);
 }
 
+/**
+ * What stands where the page was, once the owner switches it off.
+ *
+ * Not a dead end and not a way back to a home page the visitor never wanted: they came here for
+ * one thing, and the only useful offer left is a way to ask the owner about it. The offer's own
+ * name goes in the message, because by the time they are writing it they no longer remember
+ * which page sent them.
+ */
+function OfflineVsl({ title, settings }: { title: string; settings: VslSettings }) {
+  const label = settings.offlineLabel || "Falar comigo agora";
+  const href =
+    settings.offlineButton === "whatsapp" && settings.offlineWhatsapp
+      ? `https://wa.me/${settings.offlineWhatsapp}?text=${encodeURIComponent(
+          `Olá! Vim pela página "${title}" e gostava de saber mais.`,
+        )}`
+      : settings.offlineButton === "link" && settings.offlineUrl
+        ? settings.offlineUrl
+        : "";
+
+  return (
+    <div
+      className="flex min-h-screen w-full items-center justify-center px-6"
+      style={{ background: settings.background }}
+    >
+      <div className="w-full max-w-md text-center text-white">
+        <p className="text-xs font-bold tracking-[0.18em] uppercase opacity-50">
+          Página não encontrada
+        </p>
+        <h1
+          className="mt-3 text-[clamp(1.4rem,5vw,2.1rem)] leading-tight font-extrabold"
+          style={{ color: settings.headlineColour }}
+        >
+          {title}
+        </h1>
+        <p
+          className="mt-4 leading-relaxed whitespace-pre-line opacity-80"
+          style={{ color: settings.subheadColour }}
+        >
+          {settings.offlineText ||
+            "Esta oferta já não está disponível neste endereço. Se chegou aqui por um anúncio, fale comigo e eu digo-lhe o que há agora."}
+        </p>
+        {href && (
+          <a
+            href={href}
+            rel="noopener"
+            target="_blank"
+            className="mt-7 inline-block rounded-[10px] px-8 py-4 text-[17px] font-extrabold text-white"
+            style={{ background: settings.urgentColour }}
+          >
+            {label}
+          </a>
+        )}
+        {settings.footerText && (
+          <p
+            className="mt-10 text-xs font-semibold opacity-50"
+            style={{ color: settings.footerColour }}
+          >
+            {settings.footerText.replace("{ano}", String(new Date().getFullYear()))}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function PublicVsl() {
   const { playerId } = Route.useParams();
   const { data } = useSuspenseQuery(vslPublicOptions(playerId));
@@ -88,6 +154,8 @@ function PublicVsl() {
       document.body.style.background = previous;
     };
   }, [data.settings.background]);
+
+  if (!data.active) return <OfflineVsl title={data.title} settings={data.settings} />;
 
   return (
     <div

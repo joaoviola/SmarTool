@@ -115,6 +115,7 @@ export const getPublicVsl = createServerFn({ method: "GET" })
       videoId: string;
       settings: ReturnType<typeof parseSettings>;
       tracking: PageTracking;
+      active: boolean;
     }> => {
       // Read with the service role: the visitor has no session, and the row's own policy
       // already allows anyone to read a published player.
@@ -127,12 +128,13 @@ export const getPublicVsl = createServerFn({ method: "GET" })
         console.error("getPublicVsl failed", error);
         throw new Error("Could not load the player");
       }
-      if (!row || row.active === false) throw notFound();
+      if (!row) throw notFound();
       return {
         title: row.title,
         videoId: row.video_id,
         settings: parseSettings(row.settings),
         tracking: parseTracking(row.tracking),
+        active: row.active ?? true,
       };
     },
   );

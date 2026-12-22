@@ -438,7 +438,7 @@ export function VslStage({
           {settings.watchers && (
             <p className="mx-auto mt-2.5 mb-3 flex w-fit max-w-full items-baseline justify-center gap-1.5 text-[clamp(0.8rem,2.6vw,0.95rem)] font-semibold">
               <Eye
-                className="size-[1.1em] shrink-0 translate-y-[0.1em] animate-pulse"
+                className="size-[1.1em] shrink-0 translate-y-[0.1em] animate-blink-steady"
                 style={{ color: settings.cityColour }}
                 aria-hidden="true"
               />
@@ -513,7 +513,7 @@ export function VslStage({
           <button
             type="button"
             onClick={tap}
-            className="absolute top-1/2 left-1/2 flex w-[min(78%,22rem)] -translate-x-1/2 -translate-y-1/2 animate-pulse flex-col items-center gap-1 rounded-xl px-6 py-5 text-center font-bold text-white shadow-2xl backdrop-blur-[2px]"
+            className="absolute top-1/2 left-1/2 flex w-[min(78%,22rem)] -translate-x-1/2 -translate-y-1/2 animate-heartbeat flex-col items-center gap-1 rounded-xl px-6 py-5 text-center font-bold text-white shadow-2xl backdrop-blur-[2px]"
             style={{ background: `${ended ? settings.urgentColour : settings.playColour}D9` }}
           >
             <span className="text-[clamp(0.85rem,2.4vw,1.05rem)] leading-tight">
@@ -527,7 +527,10 @@ export function VslStage({
             </span>
             {ended ? (
               <Clock
-                className="size-[clamp(2rem,7vw,3rem)] animate-heartbeat stroke-[1.5]"
+                className={cn(
+                  "size-[clamp(2rem,7vw,3rem)] stroke-[1.5]",
+                  URGENT_EFFECT[settings.urgentEffect] || "animate-heartbeat",
+                )}
                 aria-hidden="true"
               />
             ) : paused ? (
@@ -663,12 +666,18 @@ export function VslStage({
           {(settings.footerText || settings.privacyText) && (
             <footer className="mx-auto mt-10 max-w-3xl border-t border-white/10 pt-5 text-center">
               {settings.privacyText && (
-                <p className="mx-auto max-w-2xl text-[11px] leading-relaxed whitespace-pre-line opacity-50">
+                <p
+                  className="mx-auto max-w-2xl text-[11px] leading-relaxed whitespace-pre-line opacity-60"
+                  style={{ color: settings.footerColour }}
+                >
                   {settings.privacyText}
                 </p>
               )}
               {settings.footerText && (
-                <p className="mt-3 text-xs font-semibold opacity-60">
+                <p
+                  className="mt-3 text-xs font-semibold opacity-75"
+                  style={{ color: settings.footerColour }}
+                >
                   {settings.footerText.replace("{ano}", String(new Date().getFullYear()))}
                 </p>
               )}

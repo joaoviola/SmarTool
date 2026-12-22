@@ -141,11 +141,37 @@ export const vslSettingsSchema = z.object({
     .catch(90)
     .transform((v) => Math.min(5000, Math.max(2, v))),
 
+  /**
+   * What stands in for the page while it is off the air. Not a dead end: the visitor arrived
+   * for something, and the only thing worth offering them is a way to ask about it.
+   */
+  offlineText: z
+    .string()
+    .catch("")
+    .transform((v) => v.slice(0, 400)),
+  offlineButton: z.enum(["none", "whatsapp", "link"]).catch("none"),
+  offlineLabel: z
+    .string()
+    .catch("")
+    .transform((v) => v.slice(0, 80)),
+  /** Digits only, with the country code. */
+  offlineWhatsapp: z
+    .string()
+    .catch("")
+    .transform((v) => v.replace(/\D/g, "").slice(0, 20)),
+  offlineUrl: z
+    .string()
+    .catch("")
+    .transform((v) => v.slice(0, 2048)),
   /** The line at the foot of the page: brand, product, year, rights. */
   footerText: z
     .string()
     .catch("")
     .transform((v) => v.slice(0, 300)),
+  footerColour: z
+    .string()
+    .catch("#FFFFFF")
+    .transform((v) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : "#FFFFFF")),
   /** A short privacy note, shown as text. No second link to compete with the button. */
   privacyText: z
     .string()
@@ -256,6 +282,12 @@ export const DEFAULT_SETTINGS: VslSettings = {
   watchersFrom: 40,
   cityColour: "#22C55E",
   watchersTo: 90,
+  offlineText: "",
+  offlineButton: "none",
+  offlineLabel: "",
+  offlineWhatsapp: "",
+  offlineUrl: "",
+  footerColour: "#FFFFFF",
   footerText: "",
   privacyText: "",
   markColour: "#FACC15",

@@ -93,7 +93,14 @@ function VslBuilder() {
           id: row.id,
           title: t("vsl.untitled"),
           video: "",
-          settings: { ...DEFAULT_SETTINGS, mode: kind },
+          settings: {
+            ...DEFAULT_SETTINGS,
+            mode: kind,
+            // A new page arrives with a footer already written, so nobody publishes one
+            // without. Every word of it is editable afterwards.
+            footerText: t("vsl.footerSeed"),
+            privacyText: t("vsl.privacySeed"),
+          },
           tracking: EMPTY_TRACKING,
           active: true,
         },
@@ -107,11 +114,28 @@ function VslBuilder() {
   });
 
   const save = useMutation({
-    mutationFn: () =>
-      saveVslPlayer({ data: { id: openId ?? "", title, video, settings, tracking } }),
-    onSuccess: () => {
+    // The switch passes its new value in: it writes straight away, so it cannot wait for
+    // `active` to have re-rendered, and a switch that needs a second button is not a switch.
+    mutationFn: (override?: { active: boolean }) =>
+      saveVslPlayer({
+        data: {
+          id: openId ?? "",
+          title,
+          video,
+          settings,
+          tracking,
+          active: override?.active ?? active,
+        },
+      }),
+    onSuccess: (_result, override) => {
       void queryClient.invalidateQueries({ queryKey: VSL_KEY });
-      toast.success(t("vsl.saved"));
+      toast.success(
+        override === undefined
+          ? t("vsl.saved")
+          : override.active
+            ? t("vsl.nowLive")
+            : t("vsl.nowPaused"),
+      );
     },
     onError: () => toast.error(t("vsl.saveFailed")),
   });
@@ -255,7 +279,11 @@ function VslBuilder() {
 
               <div className="order-first grid gap-3">
                 <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-secondary/30 p-3">
-                  <Button type="button" disabled={save.isPending} onClick={() => save.mutate()}>
+                  <Button
+                    type="button"
+                    disabled={save.isPending}
+                    onClick={() => save.mutate(undefined)}
+                  >
                     {save.isPending ? (
                       <Loader2 className="animate-spin" aria-hidden="true" />
                     ) : (
@@ -280,7 +308,14 @@ function VslBuilder() {
                     className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs font-bold"
                     title={t("vsl.liveHint")}
                   >
-                    <Switch checked={active} onCheckedChange={setActive} />
+                    <Switch
+                      checked={active}
+                      disabled={save.isPending}
+                      onCheckedChange={(on) => {
+                        setActive(on);
+                        save.mutate({ active: on });
+                      }}
+                    />
                     {active ? t("vsl.live") : t("vsl.paused")}
                   </label>
                   <Button
@@ -600,6 +635,59 @@ function Form({
             className="h-9 p-1"
             value={settings.markColour}
             onChange={(e) => onSet({ markColour: e.target.value })}
+          />
+        </div>
+        <div className="col-span-2 grid gap-2 rounded-xl border border-border p-3">
+          <Label>{t("vsl.offlineTitle")}</Label>
+          <p className="text-xs text-muted-foreground">{t("vsl.offlineHint")}</p>
+          <Textarea
+            rows={3}
+            value={settings.offlineText}
+            placeholder={t("vsl.offlineTextHint")}
+            onChange={(e) => onSet({ offlineText: e.target.value })}
+          />
+          <select
+            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+            value={settings.offlineButton}
+            onChange={(e) =>
+              onSet({ offlineButton: e.target.value as VslSettings["offlineButton"] })
+            }
+          >
+            <option value="none">{t("vsl.offlineNone")}</option>
+            <option value="whatsapp">{t("vsl.offlineWhats")}</option>
+            <option value="link">{t("vsl.offlineLink")}</option>
+          </select>
+          {settings.offlineButton !== "none" && (
+            <>
+              <Input
+                value={settings.offlineLabel}
+                placeholder={t("vsl.offlineLabel")}
+                onChange={(e) => onSet({ offlineLabel: e.target.value })}
+              />
+              {settings.offlineButton === "whatsapp" ? (
+                <Input
+                  value={settings.offlineWhatsapp}
+                  placeholder="244923000000"
+                  onChange={(e) => onSet({ offlineWhatsapp: e.target.value })}
+                />
+              ) : (
+                <Input
+                  value={settings.offlineUrl}
+                  placeholder="https://..."
+                  onChange={(e) => onSet({ offlineUrl: e.target.value })}
+                />
+              )}
+            </>
+          )}
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="vsl-footcolour">{t("vsl.footerColour")}</Label>
+          <Input
+            id="vsl-footcolour"
+            type="color"
+            className="h-9 p-1"
+            value={settings.footerColour}
+            onChange={(e) => onSet({ footerColour: e.target.value })}
           />
         </div>
         <div className="col-span-2 grid gap-1.5">

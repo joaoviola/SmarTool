@@ -594,6 +594,8 @@ export const en: Record<TranslationKey, string> = {
   "vsl.save": "Save",
   "vsl.saved": "VSL saved",
   "vsl.saveFailed": "Could not save.",
+  "vsl.nowLive": "The page is live.",
+  "vsl.nowPaused": "The page is off the air.",
   "vsl.live": "Live",
   "vsl.paused": "Paused",
   "vsl.liveHint": "Paused, the link returns page not found. The player and its settings are kept.",
@@ -648,6 +650,18 @@ export const en: Record<TranslationKey, string> = {
   "vsl.markHint":
     "In the description: *a word between asterisks* is highlighted, and every Enter becomes a line break on the page.",
   "vsl.markColour": "Highlighted word colour",
+  "vsl.offlineTitle": "When the page is off the air",
+  "vsl.offlineHint":
+    "The player title appears there automatically, so the visitor knows which offer it was.",
+  "vsl.offlineTextHint": "This offer is no longer available at this address...",
+  "vsl.offlineNone": "No button",
+  "vsl.offlineWhats": "WhatsApp button",
+  "vsl.offlineLink": "External link button",
+  "vsl.offlineLabel": "Button text",
+  "vsl.footerColour": "Footer colour",
+  "vsl.footerSeed": "SmarTool · All rights reserved · © {ano}",
+  "vsl.privacySeed":
+    "This page collects only what is needed to measure the campaign: page views, clicks and an approximate city, read from your browser. We do not sell or share this data with third parties for marketing. You can refuse measurement cookies in your browser settings. To request access to or deletion of your data, contact us at the address given in the offer.",
   "vsl.footerText": "Copyright line",
   "vsl.footerHint": "Brand · Product · © {ano} · All rights reserved",
   "vsl.privacyText": "Privacy policy summary",
