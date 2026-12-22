@@ -145,7 +145,33 @@ export function VslTracking({
           </div>
         ))}
 
-        <label className="flex items-center gap-2 border-t border-border pt-4 text-sm">
+        <div className="grid gap-1.5 border-t border-border pt-4">
+          <Label htmlFor="vsl-click-event">{t("studio.clickEvent")}</Label>
+          <select
+            id="vsl-click-event"
+            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+            value={tracking.clickEvent}
+            onChange={(event) =>
+              onChange({
+                ...tracking,
+                clickEvent: event.target.value as PageTracking["clickEvent"],
+              })
+            }
+          >
+            <option value="none">{t("studio.clickEventNone")}</option>
+            <option value="Purchase">Purchase — compra</option>
+            <option value="InitiateCheckout">InitiateCheckout — início de checkout</option>
+            <option value="AddToCart">AddToCart — adicionar ao carrinho</option>
+            <option value="Lead">Lead — contacto interessado</option>
+            <option value="CompleteRegistration">CompleteRegistration — registo</option>
+            <option value="Schedule">Schedule — marcação</option>
+            <option value="Subscribe">Subscribe — subscrição</option>
+            <option value="Contact">Contact — contacto</option>
+          </select>
+          <p className="text-xs text-muted-foreground">{t("studio.clickEventHint")}</p>
+        </div>
+
+        <label className="flex items-center gap-2 pt-2 text-sm">
           <Switch
             checked={tracking.consent === "required"}
             onCheckedChange={(on) =>

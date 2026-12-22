@@ -19,6 +19,24 @@ export const Route = createFileRoute("/v/$playerId")({
   component: PublicVsl,
 });
 
+/**
+ * The click, reported to whoever is listening, under the name each platform expects. The owner
+ * picks the event: a button that books a call is not a Purchase, and telling Meta it is teaches
+ * the auction to find the wrong people.
+ */
+function fireConversion(tracking: PageTracking) {
+  if (tracking.clickEvent === "none") return;
+  const name = tracking.clickEvent;
+  const win = window as unknown as {
+    fbq?: (...args: unknown[]) => void;
+    ttq?: { track: (...args: unknown[]) => void };
+    gtag?: (...args: unknown[]) => void;
+  };
+  if (tracking.meta.some((entry) => entry.id)) win.fbq?.("track", name);
+  if (tracking.tiktok.some((entry) => entry.id)) win.ttq?.track(name);
+  if (tracking.ga4.some((entry) => entry.id)) win.gtag?.("event", name);
+}
+
 /** Loads the owner's pixels once. Only ids travel here; tokens live on their host. */
 function usePixels(tracking: PageTracking) {
   useEffect(() => {
@@ -81,6 +99,7 @@ function PublicVsl() {
         settings={data.settings}
         storageId={playerId}
         className="min-h-0"
+        onCtaClick={() => fireConversion(data.tracking)}
       />
     </div>
   );

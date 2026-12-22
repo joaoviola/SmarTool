@@ -74,6 +74,24 @@ export const trackingSchema = z.object({
   clarity: z.array(pixelSchema).default([]),
   googleAds: z.array(adsSchema).default([]),
   custom: z.array(customSchema).default([]),
+  /**
+   * What the button click counts as. The owner knows whether that button sells, books or
+   * collects a lead; guessing it for them puts the wrong event in their ad account and the
+   * platform optimises for the wrong thing.
+   */
+  clickEvent: z
+    .enum([
+      "none",
+      "Purchase",
+      "Lead",
+      "CompleteRegistration",
+      "AddToCart",
+      "InitiateCheckout",
+      "Contact",
+      "Schedule",
+      "Subscribe",
+    ])
+    .catch("none"),
   consent: z.enum(["required", "not-required"]).catch("required"),
   privacyUrl: z.string().default(""),
 });
@@ -88,6 +106,7 @@ export const EMPTY_TRACKING: PageTracking = {
   clarity: [],
   googleAds: [],
   custom: [],
+  clickEvent: "none",
   consent: "required",
   privacyUrl: "",
 };

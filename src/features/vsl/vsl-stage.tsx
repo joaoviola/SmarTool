@@ -84,11 +84,14 @@ export function VslStage({
   settings,
   storageId,
   className,
+  onCtaClick,
 }: {
   videoId: string;
   settings: VslSettings;
   storageId?: string | undefined;
   className?: string | undefined;
+  /** Fires the owner's chosen conversion. Absent in the builder preview, where nothing counts. */
+  onCtaClick?: (() => void) | undefined;
 }) {
   const page = settings.mode === "page";
   const frame = useRef<HTMLIFrameElement | null>(null);
@@ -121,7 +124,7 @@ export function VslStage({
     : source.kind === "drive"
       ? // Drive hosts the file and plays it itself; the cover over the frame does the rest.
         `https://drive.google.com/file/d/${source.id}/preview`
-      : `https://www.youtube-nocookie.com/embed/${source.id}?autoplay=1&mute=1&loop=1&playlist=${source.id}&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&playsinline=1&enablejsapi=1`;
+      : `https://www.youtube-nocookie.com/embed/${source.id}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&playsinline=1&enablejsapi=1`;
 
   const ratio = VSL_SHAPES[settings.shape];
   /**
@@ -140,7 +143,14 @@ export function VslStage({
   const widthPercent = Math.max(100, (16 / 9 / ratio) * 100) * overscan;
   // How tall that picture then is, as a share of the box's height.
   const picturePercent = Math.max(100, ratio * (9 / 16) * 100) * overscan;
-  const hazy = muted || paused;
+  const length = settings.videoSeconds > 0 ? settings.videoSeconds : state.total;
+  const ended = length > 0 && played >= length;
+  // The last stretch, where the countdown and the button take on the second colour and start
+  // beating. Without a stated length there is no "almost over" to know about.
+  const urgent =
+    length > 0 && !ended && played >= Math.max(0, length - settings.urgentFrom) && played > 0;
+
+  const hazy = muted || paused || ended;
   const crop = {
     width: `${widthPercent}%`,
     height: `calc(${picturePercent}% + ${bleed * 2}px)`,
@@ -192,6 +202,36 @@ export function VslStage({
       // The player works the same without it.
     }
   }, [settings.resume, storageId, state.at]);
+
+  /**
+   * Leaving counts as stopping. Someone who clicks away from an ad and comes back later must be
+   * met with "carry on where you left off", not with the pitch from the top — and a browser
+   * closed on a phone never runs a normal cleanup, so the write has to happen on the way out.
+   */
+  useEffect(() => {
+    const keep = () => {
+      if (!storageId) return;
+      try {
+        const total = banked.current + (since.current === null ? 0 : Date.now() - since.current);
+        const seconds = Math.floor(total / 1000);
+        if (seconds > 0) {
+          window.localStorage.setItem(`smartmind-vsl-played:${storageId}`, String(seconds));
+          window.localStorage.setItem(`smartmind-vsl-at:${storageId}`, String(seconds));
+        }
+      } catch {
+        // The player works the same without it.
+      }
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") keep();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", keep);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", keep);
+    };
+  }, [storageId]);
 
   // Before the first tap the frame shows a short loop, not the whole video playing out silently.
   useEffect(() => {
@@ -253,6 +293,7 @@ export function VslStage({
   };
 
   const tap = () => {
+    if (ended) return;
     if (muted) {
       setMuted(false);
       setPaused(false);
@@ -324,7 +365,6 @@ export function VslStage({
     }, 250);
     return () => clearInterval(timer);
   }, [muted, paused]);
-  const length = settings.videoSeconds > 0 ? settings.videoSeconds : state.total;
   const fraction = length > 0 ? Math.min(1, played / length) : 0;
   const percent = settings.smartProgress ? smartPercent(fraction) : fraction * 100;
   const showCta =
@@ -440,27 +480,38 @@ export function VslStage({
           onClick={tap}
         />
 
-        {(muted || paused) && (
+        {(muted || paused || ended) && (
           <button
             type="button"
             onClick={tap}
             className="absolute top-1/2 left-1/2 flex w-[min(78%,22rem)] -translate-x-1/2 -translate-y-1/2 animate-pulse flex-col items-center gap-1 rounded-xl px-6 py-5 text-center font-bold text-white shadow-2xl backdrop-blur-[2px]"
-            style={{ background: `${settings.playColour}D9` }}
+            style={{ background: `${ended ? settings.urgentColour : settings.playColour}D9` }}
           >
             <span className="text-[clamp(0.85rem,2.4vw,1.05rem)] leading-tight">
-              {paused
-                ? "Continuar onde parou"
-                : resumeAt > 0 && settings.resume
-                  ? "Continuar de onde parou"
-                  : settings.noticeText || "Seu vídeo já começou"}
+              {ended
+                ? settings.endText || "A sua oportunidade termina agora"
+                : paused
+                  ? "Continuar onde parou"
+                  : resumeAt > 0 && settings.resume
+                    ? "Continuar de onde parou"
+                    : settings.noticeText || "Seu vídeo já começou"}
             </span>
-            {paused ? (
+            {ended ? (
+              <Clock
+                className="size-[clamp(2rem,7vw,3rem)] animate-pulse stroke-[1.5]"
+                aria-hidden="true"
+              />
+            ) : paused ? (
               <Play className="size-[clamp(2rem,7vw,3rem)] stroke-[1.5]" aria-hidden="true" />
             ) : (
               <VolumeX className="size-[clamp(2rem,7vw,3rem)] stroke-[1.5]" aria-hidden="true" />
             )}
             <span className="text-[clamp(0.85rem,2.4vw,1.05rem)] leading-tight">
-              {paused ? "Clique para continuar" : "Clique para ouvir"}
+              {ended
+                ? "Garanta a sua vaga abaixo"
+                : paused
+                  ? "Clique para continuar"
+                  : "Clique para ouvir"}
             </span>
           </button>
         )}
@@ -549,14 +600,19 @@ export function VslStage({
 
       {/* The clock sits directly over the button it belongs to, not adrift further down. */}
       {clock && (
-        <div className="mx-auto mt-6 max-w-md rounded-2xl bg-white/[0.07] p-4 text-center text-white">
+        <div
+          className={cn(
+            "mx-auto mt-6 max-w-md p-4 text-center text-white",
+            urgent && "animate-pulse",
+          )}
+        >
           <p className="flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.08em] uppercase opacity-75">
             <Clock className="size-[1.1em]" aria-hidden="true" />
             {settings.deadlineText || "A oferta fecha em"}
           </p>
           <p
-            className="mt-2 text-[clamp(1.6rem,5vw,2.4rem)] font-extrabold tabular-nums"
-            style={{ color: settings.progressColour }}
+            className="mt-2 text-[clamp(1.6rem,5vw,2.4rem)] font-extrabold tabular-nums transition-colors duration-700"
+            style={{ color: urgent ? settings.urgentColour : settings.progressColour }}
           >
             {clock}
           </p>
@@ -568,8 +624,12 @@ export function VslStage({
           <a
             href={settings.ctaUrl}
             rel="noopener"
-            className="rounded-[10px] px-8 py-4 text-[17px] font-extrabold text-white"
-            style={{ background: settings.progressColour }}
+            onClick={() => onCtaClick?.()}
+            className={cn(
+              "rounded-[10px] px-8 py-4 text-[17px] font-extrabold text-white transition-colors duration-700",
+              urgent && "animate-pulse",
+            )}
+            style={{ background: urgent ? settings.urgentColour : settings.progressColour }}
           >
             {settings.ctaText}
           </a>

@@ -236,10 +236,6 @@ function VslBuilder() {
                 </Button>
               </div>
 
-              <code className="truncate rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs">
-                {publicUrl}
-              </code>
-
               {/* The live player, not a picture of it: YouTube will not play inside a sandbox. */}
               <div className="overflow-hidden rounded-xl border border-border">
                 <VslStage
@@ -513,6 +509,32 @@ function Form({
             className="h-9 p-1"
             value={settings.progressColour}
             onChange={(e) => onSet({ progressColour: e.target.value })}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="vsl-urgent">{t("vsl.urgentColour")}</Label>
+          <Input
+            id="vsl-urgent"
+            type="color"
+            className="h-9 p-1"
+            value={settings.urgentColour}
+            onChange={(e) => onSet({ urgentColour: e.target.value })}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Number
+            label={t("vsl.urgentFrom")}
+            value={settings.urgentFrom}
+            onChange={(value) => onSet({ urgentFrom: value })}
+          />
+        </div>
+        <div className="col-span-2 grid gap-1.5">
+          <Label htmlFor="vsl-endtext">{t("vsl.endText")}</Label>
+          <Input
+            id="vsl-endtext"
+            value={settings.endText}
+            placeholder={t("vsl.endTextHint")}
+            onChange={(e) => onSet({ endText: e.target.value })}
           />
         </div>
         <div className="grid gap-1.5">

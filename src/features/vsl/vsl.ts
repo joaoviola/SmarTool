@@ -167,6 +167,24 @@ export const vslSettingsSchema = z.object({
     .string()
     .catch("#B4121B")
     .transform((v) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : "#B4121B")),
+  /**
+   * The second colour: the countdown and the button take it on as the time runs out, so the
+   * page itself gets louder towards the end instead of staying the same all the way through.
+   */
+  urgentColour: z
+    .string()
+    .catch("#DC2626")
+    .transform((v) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : "#DC2626")),
+  /** How many seconds from the end the urgency begins. */
+  urgentFrom: z.coerce
+    .number()
+    .catch(60)
+    .transform((v) => Math.min(3600, Math.max(0, v))),
+  /** Shown over the frame when the video ends, in place of starting it over. */
+  endText: z
+    .string()
+    .catch("")
+    .transform((v) => v.slice(0, 200)),
   /** Seconds before the button appears. 0 shows it at once. */
   ctaSeconds: z.coerce
     .number()
@@ -228,6 +246,9 @@ export const DEFAULT_SETTINGS: VslSettings = {
   videoSeconds: 0,
   progress: true,
   progressColour: "#B4121B",
+  urgentColour: "#DC2626",
+  urgentFrom: 60,
+  endText: "",
   ctaSeconds: 0,
   ctaText: "",
   ctaUrl: "",
