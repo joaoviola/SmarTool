@@ -29,6 +29,24 @@ calçado. Mesma estrutura, textos e imagens próprios de cada ramo.
 
 ## 3. APIs de conversão nas definições do quiz
 
+**Estado visto a 22/12:** o painel aceita vários pixéis por canal e mostra a linha
+*"API de conversões: A API precisa do servidor da tua ferramenta"* — mas essa linha é só
+texto. **Não há campo para o token.** Também não há onde escolher os eventos a rastrear.
+
+Falta, por pixel e não por canal:
+
+- **Campo do token** da API de conversões, guardado no servidor e nunca no documento do quiz
+- **Eventos a rastrear**, escolhidos pelo dono: PageView, ViewContent, Lead, AddToCart,
+  InitiateCheckout, Purchase, CompleteRegistration, Schedule, Contact, Subscribe
+- **Botão de teste**, que diz se o token chega à plataforma
+
+**Tem de ser global.** O dono define uma vez e vale para **todos os quizzes**, todos os
+fluxos. Não faz sentido repetir os mesmos pixéis em cada um — e repetir é onde se erra.
+
+A aba VSL já tem a metade disto: `vsl-tracking.tsx` guarda vários pixéis por canal com um
+nome por entrada e o nome da variável de ambiente do token (`META_CAPI_TOKEN_<id>`). Ver
+antes de desenhar: o formato já existe e o dono já o conhece.
+
 O painel de pixéis aceita vários pixéis de cada canal mas **não tem campo para a API de
 conversão**. Tem de aceitar tantas quantas forem precisas, como já acontece com os pixéis.
 
