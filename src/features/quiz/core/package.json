@@ -1,0 +1,7 @@
+{
+  "name": "quiz-core",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/core.test.js", "test:browser": "node --test test/browser.test.js", "demo": "node build-demo.mjs" },
+  "devDependencies": { "esbuild": "^0.25.0", "playwright": "^1.50.0" }
+}
