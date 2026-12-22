@@ -124,12 +124,33 @@ export function VslStage({
       : `https://www.youtube-nocookie.com/embed/${source.id}?autoplay=1&mute=1&loop=1&playlist=${source.id}&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&playsinline=1&enablejsapi=1`;
 
   const ratio = VSL_SHAPES[settings.shape];
+  /**
+   * The frame, sized so the video covers the box and YouTube's chrome falls outside it.
+   *
+   * Stretching only downwards works on a wide box and fails on a tall one: YouTube letterboxes
+   * its 16:9 picture inside whatever shape the frame is, so a narrow, very tall frame renders a
+   * thin strip of video floating in black. The width has to grow first, until the picture is
+   * tall enough to cover the box; only then does the extra height push the chrome out of sight.
+   */
   const bleed = settings.zoom * 10;
+  // How wide the frame must be, as a share of the box, for a 16:9 picture to cover its height.
+  // A little over, never under: a border eats into the frame's own width, and a picture that
+  // falls two pixels short of the box leaves a black hairline along the edge.
+  const overscan = 1.04;
+  const widthPercent = Math.max(100, (16 / 9 / ratio) * 100) * overscan;
+  // How tall that picture then is, as a share of the box's height.
+  const picturePercent = Math.max(100, ratio * (9 / 16) * 100) * overscan;
+  const hazy = muted || paused;
   const crop = {
-    width: "100%",
-    left: 0,
-    top: `-${bleed}px`,
-    height: `calc(100% + ${bleed * 2}px)`,
+    width: `${widthPercent}%`,
+    height: `calc(${picturePercent}% + ${bleed * 2}px)`,
+    left: "50%",
+    top: "50%",
+    // Scaled up a touch while blurred, so the blur has picture to feed on at the edges
+    // instead of smearing the black beyond them inwards.
+    transform: `translate(-50%, -50%)${hazy ? " scale(1.08)" : ""}`,
+    filter: hazy ? "blur(14px)" : "none",
+    transition: "filter 400ms ease",
   };
 
   useEffect(() => {
@@ -379,12 +400,6 @@ export function VslStage({
           className="absolute inset-0 cursor-pointer bg-transparent"
           onClick={tap}
         />
-        {(muted || paused) && (
-          <div
-            className="pointer-events-none absolute inset-0 backdrop-blur-[14px]"
-            aria-hidden="true"
-          />
-        )}
 
         {(muted || paused) && (
           <button
