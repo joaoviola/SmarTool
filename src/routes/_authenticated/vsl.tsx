@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Copy, Loader2, Monitor, Plus, Save, Smartphone, Trash2, X } from "lucide-react";
+import { ChevronLeft, Copy, Loader2, Monitor, Plus, Save, Smartphone, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -184,33 +184,39 @@ function VslBuilder() {
           </DropdownMenu>
         </div>
 
-        {data.players.length > 0 && (
-          <ul className="mt-6 flex flex-wrap gap-2">
+        {!openId && data.players.length > 0 && (
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {data.players.map((player) => (
               <li
                 key={player.id}
-                className={cn(
-                  "flex items-center rounded-full pr-1",
-                  player.id === openId
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-muted-foreground",
-                )}
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-border p-4 transition-colors hover:border-primary/50"
               >
                 <button
                   type="button"
+                  className="min-w-0 flex-1 text-left"
                   onClick={() => setOpenId(player.id)}
-                  className="px-4 py-1.5 text-sm font-bold"
                 >
-                  {player.title}
+                  <span className="block truncate font-bold">{player.title}</span>
+                  <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        player.active ? "bg-emerald-500" : "bg-muted-foreground/40",
+                      )}
+                      aria-hidden="true"
+                    />
+                    {player.active ? t("vsl.live") : t("vsl.paused")}
+                    {" · "}
+                    {player.settings.mode === "page" ? t("vsl.modePage") : t("vsl.modePlayer")}
+                  </span>
                 </button>
                 <button
                   type="button"
                   aria-label={t("vsl.delete")}
-                  title={t("vsl.delete")}
-                  className="rounded-full p-1 opacity-70 hover:opacity-100"
+                  className="rounded-full p-2 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                   onClick={() => setPendingDelete(player.id)}
                 >
-                  <X className="size-3.5" aria-hidden="true" />
+                  <Trash2 className="size-4" aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -254,16 +260,36 @@ function VslBuilder() {
                 </div>
                 <p className="text-xs text-muted-foreground">{t("vsl.previewHint")}</p>
               </div>
+              {/*
+                A phone preview has to look like a phone, or it reads as a narrow desktop and
+                tells the owner nothing about how it will actually land. Frame, bezel, notch.
+              */}
               <div
-                className="mx-auto w-full overflow-hidden rounded-xl border border-border transition-[max-width] duration-300"
-                style={{ maxWidth: device === "mobile" ? "400px" : "none" }}
+                className={cn(
+                  "mx-auto w-full transition-all duration-300",
+                  device === "mobile"
+                    ? "max-w-[392px] rounded-[2.75rem] border-[10px] border-neutral-900 bg-neutral-900 p-0 shadow-2xl ring-1 ring-neutral-700"
+                    : "max-w-none overflow-hidden rounded-xl border border-border",
+                )}
               >
-                <VslStage
-                  key={`${id}-${settings.mode}-${device}`}
-                  videoId={id}
-                  settings={settings}
-                  storageId={openId}
-                />
+                {device === "mobile" && (
+                  <div className="relative mx-auto h-6 w-full">
+                    <span className="absolute top-0 left-1/2 h-5 w-28 -translate-x-1/2 rounded-b-2xl bg-neutral-900" />
+                  </div>
+                )}
+                <div
+                  className={cn(
+                    "overflow-hidden",
+                    device === "mobile" ? "max-h-[640px] overflow-y-auto rounded-[2rem]" : "",
+                  )}
+                >
+                  <VslStage
+                    key={`${id}-${settings.mode}-${device}`}
+                    videoId={id}
+                    settings={settings}
+                    storageId={openId}
+                  />
+                </div>
               </div>
             </div>
 
@@ -278,6 +304,14 @@ function VslBuilder() {
               />
 
               <div className="order-first grid gap-3">
+                <button
+                  type="button"
+                  onClick={() => setOpenId(null)}
+                  className="flex w-fit items-center gap-1.5 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  {t("vsl.mine")}
+                </button>
                 <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-secondary/30 p-3">
                   <Button
                     type="button"

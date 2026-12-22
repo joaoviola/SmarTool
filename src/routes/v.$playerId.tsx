@@ -100,14 +100,11 @@ function OfflineVsl({ title, settings }: { title: string; settings: VslSettings 
       style={{ background: settings.background }}
     >
       <div className="w-full max-w-md text-center text-white">
-        <p className="text-xs font-bold tracking-[0.18em] uppercase opacity-50">
-          Página não encontrada
-        </p>
         <h1
-          className="mt-3 text-[clamp(1.4rem,5vw,2.1rem)] leading-tight font-extrabold"
+          className="text-[clamp(1.3rem,4.5vw,1.9rem)] leading-tight font-extrabold"
           style={{ color: settings.headlineColour }}
         >
-          {title}
+          Página não encontrada
         </h1>
         <p
           className="mt-4 leading-relaxed whitespace-pre-line opacity-80"

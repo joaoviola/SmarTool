@@ -18,14 +18,42 @@ import { parseStored, VSL_SHAPES, type VslSettings } from "./vsl";
  * and a transparent layer over the frame swallows clicks so nothing reaches it.
  */
 
-/** The city from the visitor's own time zone. Nothing is asked for and nothing leaves the page. */
-function visitorCity(): string {
+/** The time zone's city: the machine's own setting, which a VPN does not touch. */
+function zoneCity(): string {
   try {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
     return (zone.split("/").pop() ?? "").replace(/_/g, " ");
   } catch {
     return "";
   }
+}
+
+/**
+ * Where the visitor is actually coming from.
+ *
+ * The time zone alone gets it wrong for anyone behind a VPN — the machine keeps saying Luanda
+ * while the traffic arrives from Lisbon — so the connection is asked first and the time zone is
+ * only the fallback. The lookup never blocks the page: the zone's city shows immediately and is
+ * replaced if the answer differs.
+ */
+function useVisitorCity(): string {
+  const [city, setCity] = useState(zoneCity);
+
+  useEffect(() => {
+    const stop = new AbortController();
+    void (async () => {
+      try {
+        const answer = await fetch("https://ipwho.is/?fields=city", { signal: stop.signal });
+        const body = (await answer.json()) as { city?: unknown };
+        if (typeof body.city === "string" && body.city.trim()) setCity(body.city.trim());
+      } catch {
+        // The time zone's city stays. A blocked or missing lookup is not worth a broken line.
+      }
+    })();
+    return () => stop.abort();
+  }, []);
+
+  return city;
 }
 
 /** A word the owner wrapped in *asterisks*, picked out of a line of plain text. */
@@ -128,7 +156,10 @@ export function VslStage({
 
   // Earned, not merely showing: `played` only ever moves while actually watching, and it is
   // restored from the last visit, so neither of these is taken back by a reload.
-  const started = !muted || played > 0;
+  // Nothing appears until this visitor presses play, in this visit. Restored seconds still
+  // count once they do — they do not have to earn the offer twice — but a stored clock alone
+  // must never bring the button out over a frame nobody has chosen to watch.
+  const started = !muted;
   const showClock = page && settings.deadline > 0 && started && played >= settings.deadlineAt;
   const countdown = useCountdown(showClock ? settings.deadline : 0);
   const clock = countdown.text;
@@ -137,7 +168,7 @@ export function VslStage({
     settings.watchersFrom,
     settings.watchersTo,
   );
-  const city = useMemo(visitorCity, []);
+  const city = useVisitorCity();
 
   // Every switch that would draw YouTube's own interface is off here. On a Short they are
   // ignored, which is what the crop below is for.
@@ -316,6 +347,7 @@ export function VslStage({
     }
     setResumeAt(0);
     setPaused(false);
+    setMuted(true);
     insist(() => {
       send("seekTo", [0, true]);
       send("playVideo");

@@ -599,6 +599,7 @@ export const pt = {
   "vsl.saveFailed": "Não foi possível guardar.",
   "vsl.nowLive": "A página está no ar.",
   "vsl.nowPaused": "A página saiu do ar.",
+  "vsl.mine": "Minhas VSLs",
   "vsl.live": "No ar",
   "vsl.paused": "Fora do ar",
   "vsl.liveHint":
@@ -643,10 +644,10 @@ export const pt = {
   "vsl.subheadColour": "Cor da descrição",
   "vsl.urgentColour": "Cor ao acabar o tempo",
   "vsl.urgentEffect": "Efeito quando o tempo acaba",
-  "vsl.effectHeartbeat": "Batida de coração — duas pulsações e descanso",
-  "vsl.effectBreathe": "Respiração — enche e volta, devagar",
-  "vsl.effectBlink": "Piscar — desvanece e volta",
-  "vsl.effectShake": "Sacudir — um puxão de vez em quando",
+  "vsl.effectHeartbeat": "Batida de coração — bate sem parar",
+  "vsl.effectBreathe": "Respiração — enche e volta, devagar e sem parar",
+  "vsl.effectBlink": "Piscar — desvanece e volta, em contínuo",
+  "vsl.effectShake": "Sacudir — vai e vem contínuo",
   "vsl.effectNone": "Nenhum — só a mudança de cor",
   "vsl.urgentHint":
     "Conta os segundos que faltam ao contador. Sem contador, conta os que faltam ao vídeo.",
