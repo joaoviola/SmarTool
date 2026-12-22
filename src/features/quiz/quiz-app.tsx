@@ -41,6 +41,24 @@ type App = { destroy: () => void; setTheme: (theme: string) => void; home: () =>
 const PATCH_CSS = `.lgrid{grid-auto-rows:max-content}.qz-art svg{color:#fff}`;
 
 /**
+ * O cartão do preço muda-se de "Oferta" para "Loja".
+ *
+ * É o bloco que mostra a unidade, o preço e a informação do pagamento dentro de uma moldura
+ * com contorno — o cartão `1 unidade / 15.000 Kz / Pagamento na entrega` do modelo que o
+ * dono usa. Quem vai montar a parte da loja procura-o ao lado de Produtos, Entrega e
+ * Proforma, não numa secção à parte: é a exibição do produto, não um argumento de venda.
+ *
+ * `CATALOG` é um objecto de módulo e a paleta lê a categoria de cada bloco no momento em
+ * que se desenha, por isso trocá-la antes de montar chega. Nada no documento muda: os
+ * quizzes que já têm o bloco continuam exactamente iguais — só mudou a gaveta onde está
+ * guardado na biblioteca.
+ */
+function priceGoesToShop(catalog: Record<string, { cat: string }>): void {
+  const price = catalog["price"];
+  if (price) price.cat = "shop";
+}
+
+/**
  * O nome do separador das bandeiras, que o núcleo não conhece.
  *
  * O núcleo substitui o dicionário inteiro do idioma pelo que lhe dermos, por isso leva o
@@ -71,16 +89,18 @@ export function QuizApp({
     let cancelled = false;
 
     void (async () => {
-      const [{ mountQuizApp }, { DICTIONARIES }] = await Promise.all([
+      const [{ mountQuizApp }, { DICTIONARIES }, { CATALOG }] = await Promise.all([
         import("./core/client/app.js") as Promise<{
           mountQuizApp: (host: HTMLElement, options: Record<string, unknown>) => App;
         }>,
         import("./core/shared/i18n.js"),
+        import("./core/shared/schema.js"),
       ]);
       if (cancelled || !host.current) return;
-      // Antes de montar: o núcleo lê os desenhos quando pinta, mas pinta logo a seguir.
+      // Antes de montar: o núcleo lê isto quando pinta, mas pinta logo a seguir.
       applyRealSocialIcons();
       registerFlags();
+      priceGoesToShop(CATALOG as Record<string, { cat: string }>);
 
       const bridge: Record<string, unknown> = {};
       for (const key of Object.keys(latest.current)) {
