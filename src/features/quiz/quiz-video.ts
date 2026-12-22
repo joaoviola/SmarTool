@@ -46,22 +46,23 @@ type Props = {
 /**
  * A curva do YellowVSL, a mesma da aba VSL.
  *
- * A barra corre à frente do relógio no início, para os primeiros minutos não parecerem
- * parados, e as duas voltam a encontrar-se no fim — uma barra que mente sobre estar
- * terminada é pior do que não ter barra nenhuma.
+ * A barra corre à frente do relógio — bem à frente — para o vídeo parecer curto, e as duas
+ * voltam a encontrar-se exactamente no fim. Aos 6% do vídeo a barra vai em 30%; a meio, em
+ * mais de 80%. O que nunca acontece é a barra dizer que acabou antes de acabar: uma barra
+ * que mente sobre isso é pior do que não ter barra nenhuma.
  */
 export function smartPercent(fraction: number): number {
   const points: [number, number][] = [
     [0, 0],
-    [0.05, 0.2],
-    [0.1, 0.31],
-    [0.2, 0.46],
-    [0.3, 0.57],
-    [0.4, 0.65],
-    [0.5, 0.71],
-    [0.65, 0.8],
-    [0.8, 0.88],
-    [0.9, 0.94],
+    [0.03, 0.18],
+    [0.06, 0.3],
+    [0.12, 0.44],
+    [0.2, 0.56],
+    [0.3, 0.66],
+    [0.42, 0.75],
+    [0.55, 0.82],
+    [0.7, 0.89],
+    [0.85, 0.95],
     [1, 1],
   ];
   const at = Math.min(1, Math.max(0, fraction));
@@ -391,6 +392,9 @@ export function renderQuizVideo(
     frame.style.transition = "filter 400ms ease";
     frame.style.transform = `translate(-50%, -50%)${hazy ? " scale(1.08)" : ""}`;
     centre.hidden = !hazy;
+    // Terminado não é pausado: um pede para continuar, o outro diz que a oportunidade
+    // está a fechar. A cor muda com a frase, senão a frase passa despercebida.
+    centre.classList.toggle("over", ended);
     centreTop.textContent = ended
       ? ctx.t("q.ended")
       : paused
@@ -542,11 +546,21 @@ export function renderQuizVideo(
   }
 
   paint();
-  if (!above) return box;
-  // A linha da presença vive por cima do vídeo, fora da moldura: dentro ficaria por baixo
-  // do recorte e seria cortada com o resto.
-  const shell = h("div", null, above, box) as HTMLElement;
-  return shell;
+  /**
+   * A linha da presença entra acima do vídeo, mas só depois de o núcleo ter posto a caixa
+   * na página.
+   *
+   * Devolver um `<div>` com as duas coisas lá dentro parecia mais limpo e custou caro: o
+   * núcleo procura a caixa do vídeo pela classe `qz-v` para lhe prender a regra do botão
+   * — "mostrar só a certa altura" — e com um invólucro pelo meio deixava de a encontrar.
+   * O botão passou a aparecer logo ao abrir, que é precisamente o que essa regra existe
+   * para impedir. Quem sai daqui tem de ser a caixa, e mais nada.
+   */
+  if (above) {
+    const line = above;
+    queueMicrotask(() => box.parentElement?.insertBefore(line, box));
+  }
+  return box;
 }
 
 /**

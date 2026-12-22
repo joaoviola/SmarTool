@@ -365,12 +365,18 @@
   padding: 18px 24px;
   border: 0;
   border-radius: 14px;
-  background: rgba(17, 17, 17, 0.85);
+  /* A cor do quiz, nao um cinzento qualquer: o cartao e a coisa mais vista do video e
+     tem de ser da marca de quem vende. */
+  background: color-mix(in srgb, var(--qz-primary, #1240e0) 92%, transparent);
   color: #fff;
   font-weight: 700;
   text-align: center;
   cursor: pointer;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+/* Terminado e outra conversa: o verde convida a continuar, isto avisa que acabou. */
+.qzv-c.over {
+  background: color-mix(in srgb, var(--qz-bad, #c22222) 92%, transparent);
 }
 .qzv-c b {
   font-size: clamp(0.85rem, 2.4vw, 1.05rem);
@@ -455,7 +461,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 0 0 8px;
+  /* Descolada do video: encostada a moldura lia-se como parte do leitor e ninguem lhe
+     prestava atencao. */
+  margin: 0 0 14px;
   font-size: 13px;
   font-weight: 700;
   color: var(--qz-text, inherit);
