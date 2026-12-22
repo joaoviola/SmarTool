@@ -1,0 +1,26 @@
+project_id = "pmgjttpzvvseasoopygj"
+
+# Portas dedicadas ao SmartMind. As predefinidas (54321-54329) estao ocupadas
+# por outro projeto Supabase local, por isso este stack corre em paralelo.
+[api]
+port = 54401
+
+[db]
+port = 54402
+shadow_port = 54400
+
+[db.pooler]
+port = 54409
+
+[studio]
+port = 54403
+
+[local_smtp]
+port = 54404
+
+[analytics]
+port = 54407
+
+[auth]
+site_url = "http://localhost:8080"
+additional_redirect_urls = ["http://localhost:8080", "http://127.0.0.1:8080"]

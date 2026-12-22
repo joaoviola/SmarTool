@@ -1,0 +1,535 @@
+import { Eye, Pause, Play, VolumeX } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { cn } from "@/lib/utils";
+
+import { smartPercent, useYouTube } from "./use-yt";
+import { parseStored, VSL_SHAPES, type VslSettings } from "./vsl";
+
+/**
+ * The player itself, as React.
+ *
+ * It was a generated HTML string inside a sandboxed `srcdoc` iframe before, and YouTube simply
+ * refuses to play there: a sandbox gives the document a null origin, and the embed checks it.
+ * Rendering on the real page fixes that, and has the side effect that the builder's preview is
+ * the live thing rather than a picture of it.
+ *
+ * YouTube's own interface is removed the same way as before: every switch that draws it is off,
+ * and a transparent layer over the frame swallows clicks so nothing reaches it.
+ */
+
+/** The city from the visitor's own time zone. Nothing is asked for and nothing leaves the page. */
+function visitorCity(): string {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    return (zone.split("/").pop() ?? "").replace(/_/g, " ");
+  } catch {
+    return "";
+  }
+}
+
+/** A hex colour at a given strength, for the strip under the controls. */
+function withAlpha(hex: string, percent: number): string {
+  const step = Math.round((Math.min(100, Math.max(0, percent)) / 100) * 255);
+  return `${hex}${step.toString(16).padStart(2, "0")}`;
+}
+
+function useCountdown(seconds: number): string | null {
+  const [left, setLeft] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!seconds) return setLeft(null);
+    // Counted from the moment this visitor opened the page, so the offer closes for each of
+    // them in turn rather than all at once on a date that goes stale the day after.
+    const end = Date.now() + seconds * 1000;
+    const tick = () => setLeft(Math.max(0, end - Date.now()));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [seconds]);
+
+  if (left === null) return null;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return [
+    pad(Math.floor(left / 3_600_000)),
+    pad(Math.floor((left % 3_600_000) / 60_000)),
+    pad(Math.floor((left % 60_000) / 1000)),
+  ].join(":");
+}
+
+function useWatchers(on: boolean, from: number, to: number): number {
+  const [count, setCount] = useState(from);
+
+  useEffect(() => {
+    if (!on) return;
+    const top = Math.max(from + 1, to);
+    setCount(from + Math.floor(Math.random() * (top - from)));
+    // Drifts by one, the way a real counter would, instead of sitting still.
+    const timer = setInterval(
+      () =>
+        setCount((n) => {
+          const step = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2));
+          return Math.min(top, Math.max(from, n + step));
+        }),
+      4000 + Math.random() * 4000,
+    );
+    return () => clearInterval(timer);
+  }, [on, from, to]);
+
+  return count;
+}
+
+export function VslStage({
+  videoId,
+  settings,
+  storageId,
+  className,
+}: {
+  videoId: string;
+  settings: VslSettings;
+  storageId?: string | undefined;
+  className?: string | undefined;
+}) {
+  const page = settings.mode === "page";
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const { state, send, watched } = useYouTube(frame, videoId);
+  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [resumeAt, setResumeAt] = useState(0);
+  const [played, setPlayed] = useState(0);
+  const [speed, setSpeed] = useState(1);
+  const [paused, setPaused] = useState(false);
+
+  // Earned, not merely showing: `played` only ever moves while actually watching, and it is
+  // restored from the last visit, so neither of these is taken back by a reload.
+  const started = !muted || played > 0;
+  const showClock = page && settings.deadline > 0 && started && played >= settings.deadlineAt;
+  const clock = useCountdown(showClock ? settings.deadline : 0);
+  const watching = useWatchers(
+    page && settings.watchers,
+    settings.watchersFrom,
+    settings.watchersTo,
+  );
+  const city = useMemo(visitorCity, []);
+
+  // Every switch that would draw YouTube's own interface is off here. On a Short they are
+  // ignored, which is what the crop below is for.
+  const source = parseStored(videoId);
+  const src = !source.id
+    ? ""
+    : source.kind === "drive"
+      ? // Drive hosts the file and plays it itself; the cover over the frame does the rest.
+        `https://drive.google.com/file/d/${source.id}/preview`
+      : `https://www.youtube-nocookie.com/embed/${source.id}?autoplay=1&mute=1&loop=1&playlist=${source.id}&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&playsinline=1&enablejsapi=1`;
+
+  const ratio = VSL_SHAPES[settings.shape];
+  const bleed = settings.zoom * 10;
+  const crop = {
+    width: "100%",
+    left: 0,
+    top: `-${bleed}px`,
+    height: `calc(100% + ${bleed * 2}px)`,
+  };
+
+  useEffect(() => {
+    if (!settings.fakeLoading || muted) return;
+    setLoading(true);
+    setLoaded(0);
+    const start = Date.now();
+    const span = Math.max(1, settings.loadingSeconds * 1000);
+    const ticker = setInterval(() => {
+      setLoaded(Math.min(100, ((Date.now() - start) / span) * 100));
+    }, 100);
+    const timer = setTimeout(() => {
+      clearInterval(ticker);
+      setLoaded(100);
+      setLoading(false);
+    }, span);
+    return () => {
+      clearInterval(ticker);
+      clearTimeout(timer);
+    };
+  }, [settings.fakeLoading, settings.loadingSeconds, muted, videoId]);
+
+  // Where they stopped last time, offered rather than forced on them.
+  useEffect(() => {
+    if (!settings.resume || !storageId) return;
+    try {
+      const saved = Number(window.localStorage.getItem(`smartmind-vsl-at:${storageId}`) ?? 0);
+      if (saved > 15) setResumeAt(saved);
+    } catch {
+      // Private browsing: there is simply nothing to resume.
+    }
+  }, [settings.resume, storageId]);
+
+  useEffect(() => {
+    if (!settings.resume || !storageId || state.at < 5) return;
+    try {
+      window.localStorage.setItem(`smartmind-vsl-at:${storageId}`, String(Math.floor(state.at)));
+    } catch {
+      // The player works the same without it.
+    }
+  }, [settings.resume, storageId, state.at]);
+
+  // Before the first tap the frame shows a short loop, not the whole video playing out silently.
+  useEffect(() => {
+    if (!muted) return;
+    const timer = setInterval(() => {
+      // Said again every half second, because the frame ignores everything until its own
+      // script is listening, and nothing tells us when that happens.
+      send("mute");
+      send("playVideo");
+      if (state.at > settings.loopSeconds) send("seekTo", [0, true]);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [muted, state.at, settings.loopSeconds, send]);
+
+  // Skipping ahead is undone the moment it happens; going back over what was watched is allowed.
+  useEffect(() => {
+    if (!settings.noSkip || !state.total) return;
+    if (state.at > watched.current + 2) send("seekTo", [watched.current, true]);
+  }, [settings.noSkip, state.at, state.total, send, watched]);
+
+  /**
+   * Repeats a command for a few seconds. The frame only obeys once its own script is listening,
+   * and a tap that lands a moment too early used to be swallowed in silence — leaving a video
+   * that looked stuck and controls that did nothing. Saying it again costs nothing.
+   */
+  const insist = (run: () => void) => {
+    run();
+    let times = 0;
+    const timer = setInterval(() => {
+      run();
+      times += 1;
+      if (times >= 12) clearInterval(timer);
+    }, 250);
+  };
+
+  const tap = () => {
+    if (muted) {
+      setMuted(false);
+      setPaused(false);
+      insist(() => {
+        send("unMute");
+        send("setVolume", [100]);
+        // Sound from the middle of a pitch is no use: it restarts, or picks up where they stopped.
+        send("seekTo", [resumeAt || 0, true]);
+        send("playVideo");
+      });
+      return;
+    }
+    const goingToPause = !paused;
+    setPaused(goingToPause);
+    send(goingToPause ? "pauseVideo" : "playVideo");
+  };
+
+  /**
+   * The button's own clock. It starts at the first tap — the moment the pitch actually begins —
+   * and stops while paused, so the minute the owner types is the minute of the video they mean.
+   * It asks the video nothing: a message the frame never sends can no longer keep the button
+   * hidden for ever, and a page left open before playing cannot bring it out early.
+   */
+  const since = useRef<number | null>(null);
+  const banked = useRef(0);
+
+  /**
+   * The watched time is kept with the resume point, so a reload does not take the button and
+   * the countdown back off the screen. Someone who sat through the pitch has earned the offer;
+   * refreshing the page must not make them earn it twice.
+   */
+  useEffect(() => {
+    if (!storageId) return;
+    try {
+      const saved = window.localStorage.getItem(`smartmind-vsl-played:${storageId}`);
+      const seconds = saved === null ? 0 : Number(saved);
+      if (Number.isFinite(seconds) && seconds > 0) {
+        banked.current = seconds * 1000;
+        setPlayed(Math.floor(seconds));
+      }
+    } catch {
+      // The player works the same without it.
+    }
+  }, [storageId]);
+
+  useEffect(() => {
+    if (!storageId || played <= 0) return;
+    try {
+      window.localStorage.setItem(`smartmind-vsl-played:${storageId}`, String(played));
+    } catch {
+      // The player works the same without it.
+    }
+  }, [storageId, played]);
+  useEffect(() => {
+    if (muted || paused) {
+      // Bank what was watched and stop. Paused time is not watching time.
+      if (since.current !== null) {
+        banked.current += Date.now() - since.current;
+        since.current = null;
+      }
+      return;
+    }
+    since.current = Date.now();
+    // Read against the real clock, four times a second. Counting +1 per tick drifts: a
+    // browser throttles a background tab and the typed minute silently becomes a later one.
+    const timer = setInterval(() => {
+      const total = banked.current + (since.current === null ? 0 : Date.now() - since.current);
+      setPlayed(Math.floor(total / 1000));
+    }, 250);
+    return () => clearInterval(timer);
+  }, [muted, paused]);
+  const fraction = state.total > 0 ? state.at / state.total : 0;
+  const percent = settings.smartProgress ? smartPercent(fraction) : fraction * 100;
+  const showCta =
+    started && Boolean(settings.ctaText && settings.ctaUrl) && played >= settings.ctaSeconds;
+
+  return (
+    <div
+      className={cn("w-full overflow-auto", className)}
+      style={{ background: settings.background }}
+    >
+      {page && (
+        <div className="mx-auto max-w-5xl px-4 pt-6 text-center text-white">
+          {settings.logoUrl ? (
+            <img src={settings.logoUrl} alt="" className="mx-auto mb-4 max-h-13 object-contain" />
+          ) : (
+            settings.logoText && (
+              <p
+                className="mb-4 text-2xl font-black tracking-[-0.03em] uppercase"
+                style={{ color: settings.headlineColour }}
+              >
+                {settings.logoText}
+              </p>
+            )
+          )}
+          {settings.headline && (
+            <h1
+              className="text-[clamp(1.5rem,4vw,2.5rem)] leading-tight font-extrabold tracking-[-0.02em]"
+              style={{ color: settings.headlineColour }}
+            >
+              {settings.headline}
+            </h1>
+          )}
+          {settings.subhead && (
+            <p
+              className="mx-auto mt-2 max-w-2xl text-[clamp(0.9rem,2vw,1.1rem)] leading-snug opacity-75"
+              style={{ color: settings.subheadColour }}
+            >
+              {settings.subhead}
+            </p>
+          )}
+          {settings.watchers && (
+            <p className="mx-auto mt-3 mb-5 flex w-fit items-center gap-2 text-sm font-semibold">
+              <Eye
+                className="size-[1.15em] shrink-0 animate-pulse"
+                style={{ color: settings.cityColour }}
+                aria-hidden="true"
+              />
+              <span>
+                {watching} pessoas também estão a assistir agora
+                {city && (
+                  <>
+                    {" em "}
+                    <strong className="font-extrabold" style={{ color: settings.cityColour }}>
+                      {city}
+                    </strong>
+                  </>
+                )}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+
+      <div
+        className="relative mx-auto w-full overflow-hidden bg-black"
+        style={{
+          aspectRatio: String(ratio),
+          maxWidth: ratio < 1 ? "min(100%, 26rem)" : "min(100%, 64rem)",
+          ...(settings.fitScreen
+            ? {
+                maxHeight: page ? "58svh" : "72svh",
+                width: "auto",
+                minWidth: 0,
+                margin: "0 auto",
+              }
+            : {}),
+          // Rounded whether or not there is a border: a bare square frame looks unfinished,
+          // and the corners are what make the border read as a frame rather than a stripe.
+          borderRadius: "18px",
+          ...(settings.border
+            ? { border: `${settings.borderWidth}px solid ${settings.borderColour}` }
+            : {}),
+        }}
+      >
+        {src && (
+          <iframe
+            ref={frame}
+            src={src}
+            title="VSL"
+            className="pointer-events-none absolute border-0"
+            style={crop}
+            allow="autoplay; encrypted-media; picture-in-picture"
+          />
+        )}
+        {/* Swallows every click so nothing reaches YouTube's own interface. */}
+        <button
+          type="button"
+          aria-label="play"
+          className="absolute inset-0 cursor-pointer bg-transparent"
+          onClick={tap}
+        />
+        {(muted || paused) && (
+          <div
+            className="pointer-events-none absolute inset-0 backdrop-blur-[14px]"
+            aria-hidden="true"
+          />
+        )}
+
+        {(muted || paused) && (
+          <button
+            type="button"
+            onClick={tap}
+            className="absolute top-1/2 left-1/2 flex w-[min(78%,22rem)] -translate-x-1/2 -translate-y-1/2 animate-pulse flex-col items-center gap-1 rounded-xl px-6 py-5 text-center font-bold text-white shadow-2xl backdrop-blur-[2px]"
+            style={{ background: `${settings.playColour}D9` }}
+          >
+            <span className="text-[clamp(0.85rem,2.4vw,1.05rem)] leading-tight">
+              {paused
+                ? "Continuar onde parou"
+                : resumeAt > 0 && settings.resume
+                  ? "Continuar de onde parou"
+                  : settings.noticeText || "Seu vídeo já começou"}
+            </span>
+            {paused ? (
+              <Play className="size-[clamp(2rem,7vw,3rem)] stroke-[1.5]" aria-hidden="true" />
+            ) : (
+              <VolumeX className="size-[clamp(2rem,7vw,3rem)] stroke-[1.5]" aria-hidden="true" />
+            )}
+            <span className="text-[clamp(0.85rem,2.4vw,1.05rem)] leading-tight">
+              {paused ? "Clique para continuar" : "Clique para ouvir"}
+            </span>
+          </button>
+        )}
+
+        {/*
+          The bar and the controls live on a strip of their own along the foot of the video, the
+          way a real player does, and the strip is the owner's: their colour, their weight of
+          glass. Hung below the frame they looked like two separate things.
+        */}
+        {(settings.progress || settings.controls || loading) && (
+          <div
+            className={cn(
+              "absolute inset-x-0 bottom-0 flex flex-col",
+              settings.barBlur && "backdrop-blur-md",
+            )}
+            style={{
+              background: withAlpha(settings.barColour, settings.barOpacity),
+              borderBottomLeftRadius: "inherit",
+              borderBottomRightRadius: "inherit",
+            }}
+          >
+            {loading && (
+              <div className="h-1.5 w-full bg-white/20">
+                <span
+                  className="block h-full"
+                  style={{
+                    width: `${loaded}%`,
+                    background: settings.progressColour,
+                    transition: "width 200ms linear",
+                  }}
+                />
+              </div>
+            )}
+            {settings.progress && !loading && (
+              <div className="h-1.5 w-full bg-white/20">
+                <span
+                  className="block h-full transition-all duration-500"
+                  style={{
+                    // Empty until they actually start: the teaser loop is not progress.
+                    width: muted ? "0%" : `${percent}%`,
+                    background: settings.progressColour,
+                  }}
+                />
+              </div>
+            )}
+            {settings.controls && (
+              <div className="flex items-center gap-1 px-2 py-1.5 text-white">
+                <button type="button" aria-label="pausa" className="px-2 py-1" onClick={tap}>
+                  {paused || muted ? (
+                    <Play className="size-5" aria-hidden="true" />
+                  ) : (
+                    <Pause className="size-5" aria-hidden="true" />
+                  )}
+                </button>
+                {/* A paused pitch is a lost one, so the strip itself asks them back in. */}
+                {paused && (
+                  <button
+                    type="button"
+                    onClick={tap}
+                    className="truncate px-1 text-xs font-bold opacity-90"
+                  >
+                    Continuar onde parou
+                  </button>
+                )}
+                {([1, 1.25, 1.5, 2] as const).map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    onClick={() => {
+                      setSpeed(rate);
+                      insist(() => send("setPlaybackRate", [rate]));
+                    }}
+                    className={cn(
+                      "rounded-full px-2.5 py-1 text-xs font-bold transition-colors",
+                      speed === rate ? "bg-white/25" : "opacity-70 hover:opacity-100",
+                    )}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* The clock sits directly over the button it belongs to, not adrift further down. */}
+      {clock && (
+        <div className="mx-auto mt-6 max-w-md rounded-2xl bg-white/[0.07] p-4 text-center text-white">
+          <p className="text-xs font-bold tracking-[0.08em] uppercase opacity-75">
+            {settings.deadlineText || "A oferta fecha em"}
+          </p>
+          <p
+            className="mt-2 text-[clamp(1.6rem,5vw,2.4rem)] font-extrabold tabular-nums"
+            style={{ color: settings.progressColour }}
+          >
+            {clock}
+          </p>
+        </div>
+      )}
+
+      {showCta && (
+        <div className="flex justify-center p-6 pt-4">
+          <a
+            href={settings.ctaUrl}
+            rel="noopener"
+            className="rounded-[10px] px-8 py-4 text-[17px] font-extrabold text-white"
+            style={{ background: settings.progressColour }}
+          >
+            {settings.ctaText}
+          </a>
+        </div>
+      )}
+
+      {page && (
+        <div className="mx-auto max-w-5xl px-4 pb-16 text-white">
+          {settings.offer && (
+            <p className="mx-auto mt-6 max-w-3xl leading-relaxed whitespace-pre-line opacity-90">
+              {settings.offer}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

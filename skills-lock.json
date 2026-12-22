@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "screenshot-to-html": {
+      "commit": "7b5469b2c2c95091f4c2e87f125b19f644f9aff0",
+      "computedHash": "85c73cc5f64d45b0f3290abe36b1d284f5b5081e2e94f5ebe0be2967863d1478",
+      "skillPath": "SKILL.md",
+      "source": "sevzq/screenshot-to-html",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
