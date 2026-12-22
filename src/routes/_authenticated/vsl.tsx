@@ -41,6 +41,7 @@ import { createVslPlayer, deleteVslPlayer, saveVslPlayer } from "@/features/vsl/
 import { VSL_KEY, vslListOptions } from "@/features/vsl/vsl.queries";
 import { useI18n } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
+import { cleanSlug } from "@/features/vsl/vsl";
 
 const PHONES = {
   "iPhone SE": { width: 375, height: 667, radius: 20, notch: false },
@@ -84,6 +85,8 @@ function VslBuilder() {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [phone, setPhone] = useState<PhoneName>("iPhone 15 Pro");
   const [active, setActive] = useState(true);
+  const [slug, setSlug] = useState("");
+  const [seo, setSeo] = useState({ title: "", description: "", image: "" });
 
   const current = data.players.find((player) => player.id === openId) ?? null;
 
@@ -95,6 +98,8 @@ function VslBuilder() {
     setSettings(current.settings);
     setTracking(current.tracking);
     setActive(current.active);
+    setSlug(current.slug);
+    setSeo(current.seo);
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const create = useMutation({
@@ -116,6 +121,8 @@ function VslBuilder() {
           },
           tracking: EMPTY_TRACKING,
           active: true,
+          slug: "",
+          seo: { title: "", description: "", image: "" },
         },
       });
       return row;
@@ -138,6 +145,8 @@ function VslBuilder() {
           settings,
           tracking,
           active: override?.active ?? active,
+          slug,
+          seo,
         },
       }),
     onSuccess: (_result, override) => {
@@ -150,7 +159,10 @@ function VslBuilder() {
             : t("vsl.nowPaused"),
       );
     },
-    onError: () => toast.error(t("vsl.saveFailed")),
+    onError: (problem: Error) =>
+      toast.error(
+        problem.message.includes("slug-taken") ? t("vsl.slugTaken") : t("vsl.saveFailed"),
+      ),
   });
 
   const remove = useMutation({
@@ -165,7 +177,9 @@ function VslBuilder() {
 
   const id = storeVideo(video);
   const publicUrl =
-    openId && typeof window !== "undefined" ? `${window.location.origin}/v/${openId}` : "";
+    openId && typeof window !== "undefined"
+      ? `${window.location.origin}/v/${cleanSlug(slug) || openId}`
+      : "";
 
   return (
     <AppShell>
@@ -348,6 +362,43 @@ function VslBuilder() {
                   <ChevronLeft className="size-4" aria-hidden="true" />
                   {t("vsl.mine")}
                 </button>
+                <div className="grid gap-2 rounded-2xl border border-border p-4">
+                  <Label htmlFor="vsl-slug">{t("vsl.slug")}</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="shrink-0 text-xs text-muted-foreground">/v/</span>
+                    <Input
+                      id="vsl-slug"
+                      value={slug}
+                      placeholder={t("vsl.slugHint")}
+                      onChange={(event) => setSlug(event.target.value)}
+                      onBlur={() => setSlug(cleanSlug(slug))}
+                    />
+                  </div>
+                  <p className="truncate text-xs text-muted-foreground">{publicUrl}</p>
+
+                  <Label htmlFor="vsl-seo-title" className="mt-2">
+                    {t("vsl.seoTitle")}
+                  </Label>
+                  <Input
+                    id="vsl-seo-title"
+                    value={seo.title}
+                    placeholder={title}
+                    onChange={(event) => setSeo({ ...seo, title: event.target.value })}
+                  />
+                  <Textarea
+                    rows={2}
+                    value={seo.description}
+                    placeholder={t("vsl.seoDescription")}
+                    onChange={(event) => setSeo({ ...seo, description: event.target.value })}
+                  />
+                  <Input
+                    value={seo.image}
+                    placeholder={t("vsl.seoImage")}
+                    onChange={(event) => setSeo({ ...seo, image: event.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground">{t("vsl.seoHint")}</p>
+                </div>
+
                 <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-secondary/30 p-3">
                   <Button
                     type="button"

@@ -7,14 +7,22 @@ import { parseTracking, trackingSchema, type PageTracking } from "@/features/pag
 import type { Json } from "@/integrations/supabase/types";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-import { MAX_VSL_TITLE, parseSettings, storeVideo, vslSettingsSchema, type VslPlayer } from "./vsl";
+import {
+  cleanSlug,
+  MAX_VSL_TITLE,
+  parseSettings,
+  storeVideo,
+  vslSettingsSchema,
+  type VslPlayer,
+} from "./vsl";
 
 /**
  * Storing VSL players. Reading one is open on purpose — the published page is embedded where
  * nobody is signed in — while creating and changing one stays with the owner.
  */
 
-const COLUMNS = "id,title,video_id,settings,tracking,active,updated_at";
+const COLUMNS =
+  "id,title,video_id,settings,tracking,active,slug,seo_title,seo_description,seo_image,updated_at";
 
 export const listVslPlayers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -37,6 +45,12 @@ export const listVslPlayers = createServerFn({ method: "GET" })
         settings: parseSettings(row.settings),
         tracking: parseTracking(row.tracking),
         active: row.active ?? true,
+        slug: row.slug ?? "",
+        seo: {
+          title: row.seo_title ?? "",
+          description: row.seo_description ?? "",
+          image: row.seo_image ?? "",
+        },
         updatedAt: row.updated_at,
       })),
     };
@@ -71,6 +85,8 @@ export const saveVslPlayer = createServerFn({ method: "POST" })
         settings: vslSettingsSchema,
         tracking: trackingSchema,
         active: z.boolean(),
+        slug: z.string(),
+        seo: z.object({ title: z.string(), description: z.string(), image: z.string() }),
       })
       .parse(data),
   )
@@ -83,9 +99,16 @@ export const saveVslPlayer = createServerFn({ method: "POST" })
         settings: data.settings as unknown as NonNullable<Json>,
         tracking: data.tracking as unknown as NonNullable<Json>,
         active: data.active,
+        // Empty means "no chosen name"; the partial index only guards real ones.
+        slug: cleanSlug(data.slug) || null,
+        seo_title: data.seo.title.slice(0, 120),
+        seo_description: data.seo.description.slice(0, 300),
+        seo_image: data.seo.image.slice(0, 2048),
       })
       .eq("id", data.id);
     if (error) {
+      // 23505 is the unique index: that name already belongs to another page.
+      if (error.code === "23505") throw new Error("slug-taken");
       console.error("saveVslPlayer failed", error);
       throw new Error("Could not save the player");
     }
@@ -106,7 +129,7 @@ export const deleteVslPlayer = createServerFn({ method: "POST" })
 
 /** The published page. No login: this is what a visitor's browser asks for. */
 export const getPublicVsl = createServerFn({ method: "GET" })
-  .inputValidator((data) => z.object({ id: z.uuid() }).parse(data))
+  .inputValidator((data) => z.object({ id: z.string().min(1).max(80) }).parse(data))
   .handler(
     async ({
       data,
@@ -116,14 +139,18 @@ export const getPublicVsl = createServerFn({ method: "GET" })
       settings: ReturnType<typeof parseSettings>;
       tracking: PageTracking;
       active: boolean;
+      seo: { title: string; description: string; image: string };
     }> => {
       // Read with the service role: the visitor has no session, and the row's own policy
       // already allows anyone to read a published player.
-      const { data: row, error } = await supabaseAdmin
-        .from("vsl_players")
-        .select(COLUMNS)
-        .eq("id", data.id)
-        .maybeSingle();
+      // The address is either the uuid it was born with or the name the owner chose.
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        data.id,
+      );
+      const query = supabaseAdmin.from("vsl_players").select(COLUMNS);
+      const { data: row, error } = await (
+        isUuid ? query.eq("id", data.id) : query.ilike("slug", cleanSlug(data.id))
+      ).maybeSingle();
       if (error) {
         console.error("getPublicVsl failed", error);
         throw new Error("Could not load the player");
@@ -135,6 +162,11 @@ export const getPublicVsl = createServerFn({ method: "GET" })
         settings: parseSettings(row.settings),
         tracking: parseTracking(row.tracking),
         active: row.active ?? true,
+        seo: {
+          title: row.seo_title ?? "",
+          description: row.seo_description ?? "",
+          image: row.seo_image ?? "",
+        },
       };
     },
   );

@@ -202,6 +202,10 @@ export type Database = {
       vsl_players: {
         Row: {
           active: boolean
+          seo_description: string
+          seo_image: string
+          seo_title: string
+          slug: string | null
           created_at: string
           id: string
           settings: NonNullable<Json>
@@ -214,6 +218,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          seo_description?: string
+          seo_image?: string
+          seo_title?: string
+          slug?: string | null
           created_at?: string
           id?: string
           settings?: NonNullable<Json>
@@ -225,6 +233,10 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          seo_description?: string
+          seo_image?: string
+          seo_title?: string
+          slug?: string | null
           created_at?: string
           id?: string
           settings?: NonNullable<Json>

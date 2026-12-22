@@ -316,8 +316,26 @@ export type VslPlayer = {
   tracking: import("@/features/page-studio/pages").PageTracking;
   /** Off takes the public link down without losing the player, its settings or its pixels. */
   active: boolean;
+  /** The readable address, when the owner has chosen one. */
+  slug: string;
+  /** What the link looks like when someone pastes it into WhatsApp or Facebook. */
+  seo: { title: string; description: string; image: string };
   updatedAt: string;
 };
+
+/**
+ * A name fit for an address bar: lower case, words joined by hyphens, nothing else. Returning
+ * "" means the owner has not chosen one and the uuid stays.
+ */
+export function cleanSlug(input: string): string {
+  return input
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
 
 export function parseSettings(value: unknown): VslSettings {
   const parsed = vslSettingsSchema.safeParse(value ?? {});

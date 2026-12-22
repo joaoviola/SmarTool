@@ -15,7 +15,34 @@ import { vslPublicOptions } from "@/features/vsl/vsl.queries";
  */
 export const Route = createFileRoute("/v/$playerId")({
   loader: async ({ context, params }) => {
-    await context.queryClient.ensureQueryData(vslPublicOptions(params.playerId));
+    return context.queryClient.ensureQueryData(vslPublicOptions(params.playerId));
+  },
+  /**
+   * What WhatsApp, Facebook and Google read before anyone opens the page. A link pasted into a
+   * chat is a shop window: without these it arrives as a bare address and nobody clicks it.
+   */
+  head: ({ loaderData }) => {
+    if (!loaderData) return {};
+    const title = loaderData.seo.title || loaderData.settings.headline || loaderData.title;
+    const description = loaderData.seo.description || loaderData.settings.subhead;
+    const image = loaderData.seo.image;
+    const tags = [
+      { title },
+      { name: "description", content: description },
+      { property: "og:type", content: "video.other" },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { name: "twitter:card", content: image ? "summary_large_image" : "summary" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+      // Off the air there is nothing to find, and a dead page must not be indexed.
+      { name: "robots", content: loaderData.active ? "index,follow" : "noindex,nofollow" },
+    ];
+    if (image) {
+      tags.push({ property: "og:image", content: image });
+      tags.push({ name: "twitter:image", content: image });
+    }
+    return { meta: tags.filter((tag) => Object.values(tag).every(Boolean)) };
   },
   component: PublicVsl,
 });

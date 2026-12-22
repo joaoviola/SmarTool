@@ -600,6 +600,14 @@ export const pt = {
   "vsl.nowLive": "A página está no ar.",
   "vsl.nowPaused": "A página saiu do ar.",
   "vsl.mine": "Minhas VSLs",
+  "vsl.slug": "Endereço da página",
+  "vsl.slugHint": "curso-de-importacao",
+  "vsl.slugTaken": "Esse endereço já pertence a outra VSL. Escolha outro.",
+  "vsl.seoTitle": "Como o link aparece quando é partilhado",
+  "vsl.seoDescription": "Uma frase que convença quem vê o link antes de clicar",
+  "vsl.seoImage": "Link da imagem de partilha (1200x630)",
+  "vsl.seoHint":
+    "Usado no WhatsApp, no Facebook e no Google. Sem isto, usa o título e a descrição da página.",
   "vsl.live": "No ar",
   "vsl.paused": "Fora do ar",
   "vsl.liveHint":
