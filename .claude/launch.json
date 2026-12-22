@@ -8,6 +8,10 @@
       "port": 8080
     },
     {
+      "name": "smartmind-attach",
+      "url": "http://localhost:8080"
+    },
+    {
       "name": "smartmind-live",
       "url": "https://smartmindi.lovable.app"
     }

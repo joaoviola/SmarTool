@@ -96,5 +96,10 @@ export function QuizApp({
 
   // Altura real, não mínima: o núcleo põe `height:100%` nos seus painéis e, sem um número
   // de onde partir, eles crescem para sempre e a roda do rato não tem o que rolar.
-  return <div ref={host} className="h-[calc(100svh-5rem)] w-full overflow-hidden" />;
+  //
+  // `min-h-0` desarma o `min-height:560px` que o núcleo põe no seu `:host`. Numa janela de
+  // 620px de altura só há 537 para a aba: com os 560 à força, a caixa fica 23px mais alta do
+  // que o sítio onde mora, a página ganha uma barra de deslocamento que não devia ter e o fim
+  // dos painéis cai abaixo da dobra. Uma regra do lado de fora ganha sempre ao `:host`.
+  return <div ref={host} className="h-[calc(100svh-5rem)] min-h-0 w-full overflow-hidden" />;
 }
