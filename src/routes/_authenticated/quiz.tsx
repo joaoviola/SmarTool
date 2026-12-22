@@ -17,7 +17,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_LEGAL } from "@/features/quiz/quiz";
-import { createQuizFunnel, deleteQuizFunnel } from "@/features/quiz/quiz.functions";
+import { QuizBuilder } from "@/features/quiz/quiz-builder";
+import { blankFunnel } from "@/features/quiz/quiz-core";
+import { createQuizFunnel, deleteQuizFunnel, saveQuizFunnel } from "@/features/quiz/quiz.functions";
 import { QUIZ_KEY, quizListOptions } from "@/features/quiz/quiz.queries";
 import { useI18n } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
@@ -36,24 +38,28 @@ export const Route = createFileRoute("/_authenticated/quiz")({
 });
 
 function QuizPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(quizListOptions());
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = data.funnels.find((f) => f.id === openId) ?? null;
 
   const create = useMutation({
-    mutationFn: () =>
+    mutationFn: async () =>
       createQuizFunnel({
         data: {
           name: t("quiz.untitled"),
-          // Todo o quiz nasce com rodapé e política: um quiz pergunta sobre saúde, dinheiro
-          // ou crenças, e quem responde tem o direito de saber o que lhes acontece.
-          draft: { legal: DEFAULT_LEGAL },
+          // O documento sai do núcleo, para nascer com a forma que o construtor espera.
+          // O rodapé legal entra por cima: um quiz pergunta sobre saúde, dinheiro ou crenças,
+          // e quem responde tem o direito de saber o que lhes acontece.
+          draft: { ...(await blankFunnel(t("quiz.untitled"))), legal: DEFAULT_LEGAL },
         },
       }),
-    onSuccess: () => {
+    onSuccess: ({ id }) => {
       void queryClient.invalidateQueries({ queryKey: QUIZ_KEY });
       toast.success(t("quiz.created"));
+      setOpenId(id);
     },
     onError: () => toast.error(t("quiz.failed")),
   });
@@ -67,6 +73,54 @@ function QuizPage() {
     },
     onError: () => toast.error(t("quiz.failed")),
   });
+
+  const save = useMutation({
+    mutationFn: (funnel: unknown) =>
+      saveQuizFunnel({
+        data: {
+          id: openId ?? "",
+          name: String((funnel as { name?: unknown }).name ?? open?.name ?? ""),
+          slug: open?.slug ?? "",
+          draft: funnel as never,
+          legal:
+            ((funnel as { legal?: unknown }).legal as typeof DEFAULT_LEGAL | undefined) ??
+            DEFAULT_LEGAL,
+        },
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: QUIZ_KEY }),
+  });
+
+  if (open) {
+    return (
+      <AppShell>
+        <main className="w-full px-2 py-2 sm:px-4">
+          <QuizBuilder
+            key={open.id}
+            funnel={open.draft}
+            lang={language === "en" ? "en" : "pt"}
+            theme="light"
+            onSave={async (funnel) => {
+              await save.mutateAsync(funnel);
+              return { revision: (open.revision ?? 1) + 1 };
+            }}
+            onPublish={async () => ({ url: "" })}
+            uploadImage={async (file) => URL.createObjectURL(file)}
+            listVideos={async () => []}
+            loadEvents={async () => []}
+            onBack={() => setOpenId(null)}
+            download={(name, text) => {
+              const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+              const link = document.createElement("a");
+              link.href = URL.createObjectURL(blob);
+              link.download = name;
+              link.click();
+              URL.revokeObjectURL(link.href);
+            }}
+          />
+        </main>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
@@ -95,7 +149,11 @@ function QuizPage() {
                 key={funnel.id}
                 className="group flex items-center justify-between gap-3 rounded-2xl border border-border p-4 transition-colors hover:border-primary/50"
               >
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 text-left"
+                  onClick={() => setOpenId(funnel.id)}
+                >
                   <span className="block truncate font-bold">{funnel.name}</span>
                   <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span
@@ -107,7 +165,7 @@ function QuizPage() {
                     />
                     {funnel.publishedAt ? t("quiz.published") : t("quiz.draft")}
                   </span>
-                </div>
+                </button>
                 <button
                   type="button"
                   aria-label={t("quiz.delete")}
