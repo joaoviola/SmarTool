@@ -51,6 +51,45 @@ const NO_STATS = {
   now: 0,
 };
 
+/**
+ * A frase que explica o código ao cliente, escrita no bloco Resumo de quem vende.
+ *
+ * Tem de estar à frente dele **antes** de confirmar, e tem de dizer o porquê — um código sem
+ * explicação é um número que ninguém guarda, e na porta ninguém o sabe dizer. O campo `note`
+ * do Resumo já existe no núcleo; isto só o preenche quando o dono ainda não escreveu nada,
+ * para nunca apagar o texto dele.
+ */
+const CODE_NOTE =
+  "Guarde o código que vai receber a seguir: é com ele que confirma a entrega, " +
+  "depois de receber a encomenda e de pagar. Serve para ninguém receber o seu produto por si.";
+
+function withCodeNote(funnel: Funnel): Funnel {
+  const steps = funnel["steps"];
+  if (!Array.isArray(steps)) return funnel;
+  return {
+    ...funnel,
+    steps: steps.map((step) => {
+      const blocks = (step as { blocks?: unknown })?.blocks;
+      if (!Array.isArray(blocks)) return step;
+      return {
+        ...(step as object),
+        blocks: blocks.map((block) => {
+          const b = block as { type?: string; props?: Record<string, unknown> };
+          if (b.type !== "summary") return block;
+          const note = String(b.props?.["note"] ?? "").trim();
+          // Acrescenta, não substitui: o modelo já diz coisas suas e elas continuam a ser
+          // verdade. Se já falar de código, fica como está — o dono escreveu-o.
+          if (/c[óo]digo/i.test(note)) return block;
+          return {
+            ...b,
+            props: { ...b.props, note: note ? `${note} ${CODE_NOTE}` : CODE_NOTE },
+          };
+        }),
+      };
+    }),
+  };
+}
+
 export function makeQuizApi(reload: () => void): QuizApi {
   const rows = new Map<string, Funnel>();
 
@@ -79,7 +118,7 @@ export function makeQuizApi(reload: () => void): QuizApi {
       // O documento vem já montado pelo modelo que o dono escolheu na galeria. O rodapé
       // legal entra por cima: um quiz pergunta sobre saúde, dinheiro ou crenças, e quem
       // responde tem o direito de saber o que lhes acontece antes de as dar.
-      const withLegal = { ...funnel, legal: funnel.legal ?? DEFAULT_LEGAL };
+      const withLegal = withCodeNote({ ...funnel, legal: funnel.legal ?? DEFAULT_LEGAL });
       const { id } = await createQuizFunnel({
         data: { name: String(funnel.name ?? "Quiz"), draft: withLegal as never },
       });

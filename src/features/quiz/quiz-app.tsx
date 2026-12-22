@@ -94,5 +94,7 @@ export function QuizApp({
     // Trocar de idioma ou de tema remonta: o núcleo escreve os textos uma vez.
   }, [lang, theme]);
 
-  return <div ref={host} className="min-h-[80svh] w-full" />;
+  // Altura real, não mínima: o núcleo põe `height:100%` nos seus painéis e, sem um número
+  // de onde partir, eles crescem para sempre e a roda do rato não tem o que rolar.
+  return <div ref={host} className="h-[calc(100svh-5rem)] w-full overflow-hidden" />;
 }
