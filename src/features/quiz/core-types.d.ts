@@ -92,6 +92,20 @@ declare module "*/core/site/runtime.js" {
   ): { destroy?: () => void; sid: string; vid: string };
 }
 
+declare module "*/core/shared/art.js" {
+  /**
+   * O ponto de extensão acrescentado ao núcleo: regista desenhos próprios como um grupo
+   * novo da biblioteca. Usado para as bandeiras de todos os países.
+   */
+  export function registerArt(
+    group: string,
+    drawings: Record<string, () => string>,
+    names?: Record<string, Record<string, string>>,
+  ): void;
+  export function artSvg(ref: string): string;
+  export const ART_GROUPS: Record<string, string[]>;
+}
+
 declare module "*/core/shared/social.js" {
   /**
    * As redes que o quiz conhece. É um objecto de módulo e os desenhos são lidos no momento

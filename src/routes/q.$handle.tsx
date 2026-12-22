@@ -50,14 +50,18 @@ function PublicQuiz() {
     const funnel = data.funnel;
 
     void (async () => {
-      const [{ mountQuiz }, { createPixels }, { applyRealSocialIcons }] = await Promise.all([
-        import("@/features/quiz/core/site/runtime.js"),
-        import("@/features/quiz/core/site/pixels.js"),
-        import("@/features/quiz/quiz-social-icons"),
-      ]);
+      const [{ mountQuiz }, { createPixels }, { applyRealSocialIcons }, { registerFlags }] =
+        await Promise.all([
+          import("@/features/quiz/core/site/runtime.js"),
+          import("@/features/quiz/core/site/pixels.js"),
+          import("@/features/quiz/quiz-social-icons"),
+          import("@/features/quiz/quiz-flags"),
+        ]);
       if (cancelled || !host.current) return;
-      // Os logótipos verdadeiros das redes, antes de o núcleo pintar o bloco.
+      // Os logótipos verdadeiros e as bandeiras, antes de o núcleo pintar o que quer que seja:
+      // um quiz publicado com uma bandeira teria um buraco onde ela devia estar.
       applyRealSocialIcons();
+      registerFlags();
 
       const send = (event: unknown) => {
         // Um de cada vez, e sem esperar: se a rede falhar, perde-se este e não a sessão.

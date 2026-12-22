@@ -931,7 +931,20 @@ const PT =
   "casa prédio carro avião mala navio caixa carrinho saco presente dinheiro moedas carteira mealheiro crescimento alvo foguetão telemóvel portátil câmara megafone conversa e-mail calendário relógio escudo coração estrela troféu ideia livro diploma chave cadeado mundo localização ferramentas pintura haltere maçã refeição café batom frasco vestido camisola ténis lua sol planta cão gato igreja bíblia gosto pensativo feliz neutro triste relógio-de-pulso auscultadores perfume óculos boné bolo hambúrguer sumo tesoura sofá carrinha".split(
     " ",
   );
+// --- Extension point, added by this host. The only change made to the vendored core. ---
+// Lets the app add its own drawings as a new group in the library (it uses it for the
+// flags of every country). Everything else about them lives in the app, not here.
+// If a newer version of the skill replaces this folder, put these three pieces back:
+// EXTRA_NAMES, registerArt, and the first line of artName.
+const EXTRA_NAMES = {};
+export function registerArt(group, drawings, names = {}) {
+  Object.assign(OBJECTS, drawings);
+  Object.assign(EXTRA_NAMES, names);
+  ART_GROUPS[group] = Object.keys(drawings);
+}
+// --- end of extension point ---
 export const artName = (id, lang) => {
+  if (EXTRA_NAMES[id]) return EXTRA_NAMES[id][lang] || EXTRA_NAMES[id].en || id;
   const i = Object.keys(OBJECTS).indexOf(id);
   return NETWORKS[id.slice(4)] && /^net-/.test(id)
     ? NETWORKS[id.slice(4)].name

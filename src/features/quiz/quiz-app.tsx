@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import type { QuizApi } from "./quiz-api";
+import { registerFlags } from "./quiz-flags";
 import { applyRealSocialIcons } from "./quiz-social-icons";
 
 /**
@@ -39,6 +40,17 @@ type App = { destroy: () => void; setTheme: (theme: string) => void; home: () =>
  */
 const PATCH_CSS = `.lgrid{grid-auto-rows:max-content}.qz-art svg{color:#fff}`;
 
+/**
+ * O nome do separador das bandeiras, que o núcleo não conhece.
+ *
+ * O núcleo substitui o dicionário inteiro do idioma pelo que lhe dermos, por isso leva o
+ * dele com esta por cima: dar-lhe só a nossa deixaria o inglês a falar português.
+ */
+const WORDS = (dictionaries: Record<string, Record<string, string>>) => ({
+  pt: { ...dictionaries["pt"], "g.flags": "Bandeiras" },
+  en: { ...dictionaries["en"], "g.flags": "Flags" },
+});
+
 export function QuizApp({
   api,
   lang,
@@ -59,12 +71,16 @@ export function QuizApp({
     let cancelled = false;
 
     void (async () => {
-      const { mountQuizApp } = (await import("./core/client/app.js")) as {
-        mountQuizApp: (host: HTMLElement, options: Record<string, unknown>) => App;
-      };
+      const [{ mountQuizApp }, { DICTIONARIES }] = await Promise.all([
+        import("./core/client/app.js") as Promise<{
+          mountQuizApp: (host: HTMLElement, options: Record<string, unknown>) => App;
+        }>,
+        import("./core/shared/i18n.js"),
+      ]);
       if (cancelled || !host.current) return;
       // Antes de montar: o núcleo lê os desenhos quando pinta, mas pinta logo a seguir.
       applyRealSocialIcons();
+      registerFlags();
 
       const bridge: Record<string, unknown> = {};
       for (const key of Object.keys(latest.current)) {
@@ -78,6 +94,7 @@ export function QuizApp({
         lang,
         theme,
         api: bridge,
+        words: WORDS(DICTIONARIES),
         // Sem isto o núcleo trata um /v/ nosso como um link qualquer e perde o que o
         // distingue: a posição real do vídeo, que o YouTube nunca conta a ninguém.
         ownHosts: [window.location.host],
