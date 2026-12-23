@@ -98,6 +98,8 @@ export const WORDS = (dictionaries: Record<string, Record<string, string>>) => (
   pt: {
     ...dictionaries["pt"],
     "g.flags": "Bandeiras",
+    "a.copyLink": "Copiar o link do quiz",
+    "a.copied": "Copiado",
     "a.takeDown": "Tirar do ar",
     "a.goLive": "Pôr no ar",
     ...PLAYER_WORDS.pt,
@@ -106,6 +108,8 @@ export const WORDS = (dictionaries: Record<string, Record<string, string>>) => (
   en: {
     ...dictionaries["en"],
     "g.flags": "Flags",
+    "a.copyLink": "Copy the quiz link",
+    "a.copied": "Copied",
     "a.takeDown": "Take down",
     "a.goLive": "Put on air",
     ...PLAYER_WORDS.en,

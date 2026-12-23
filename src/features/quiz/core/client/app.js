@@ -194,6 +194,30 @@ export function mountQuizApp(host, o) {
                         q.live ? "" : "go",
                       )
                     : null,
+                  // Extension point, added by this host: copia o link público completo,
+                  // não o endereço curto. Keep it if the skill folder is replaced.
+                  h("button", {
+                    type: "button",
+                    class: "ib",
+                    title: t("a.copyLink"),
+                    "aria-label": `${t("a.copyLink")}: ${q.funnel.name}`,
+                    html: icon("document", 17),
+                    onclick: async (e) => {
+                      const link = new URL(q.url, location.origin).href;
+                      try {
+                        await navigator.clipboard.writeText(link);
+                      } catch {
+                        // Sem permissão para a área de transferência: pelo menos mostra-o.
+                        prompt(t("a.copyLink"), link);
+                        return;
+                      }
+                      const was = e.currentTarget.title;
+                      e.currentTarget.title = t("a.copied");
+                      setTimeout(() => {
+                        if (e.currentTarget) e.currentTarget.title = was;
+                      }, 1500);
+                    },
+                  }),
                   h("button", {
                     type: "button",
                     class: "ib",
