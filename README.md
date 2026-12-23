@@ -19,29 +19,32 @@ Ferramentas que normalmente se pagam à parte, reunidas num sítio só e na sua 
 
 Feito para quem vende, não para quem programa. Cada separador faz uma coisa e devolve algo pronto a usar: um funil com números, uma página em ZIP pronta a subir, um link de VSL para colar onde quiser, um quiz publicado num endereço seu.
 
-| | O que lhe devolve |
-|---|---|
-| **Construtor de Funil** | Um funil desenhado a partir do que descreveu, com os números calculados |
-| **Construtor de Páginas** | Uma página extraída de um link ou de um screenshot, editável e em ZIP |
-| **Construtor de VSL** | Um vídeo sem nada do YouTube, com o botão ao segundo que escolher |
-| **Funis de Quiz** | Um quiz publicado, a receber respostas e contactos |
-| **Utilizadores** | Contas, papéis e limites por ferramenta |
+|                           | O que lhe devolve                                                       |
+| ------------------------- | ----------------------------------------------------------------------- |
+| **Construtor de Funil**   | Um funil desenhado a partir do que descreveu, com os números calculados |
+| **Construtor de Páginas** | Uma página extraída de um link ou de um screenshot, editável e em ZIP   |
+| **Construtor de VSL**     | Um vídeo sem nada do YouTube, com o botão ao segundo que escolher       |
+| **Funis de Quiz**         | Um quiz publicado, a receber respostas e contactos                      |
+| **Utilizadores**          | Contas, papéis e limites por ferramenta                                 |
 
 ---
 
 ## O que tem dentro
 
 ### Construtor de Funil
+
 Descreva o negócio por palavras suas — ou por voz — e o assistente desenha o funil: etapas, taxas de conversão, diagnóstico, riscos. As conversas ficam gravadas como num chat, com título automático.
 
 Os números não são inventados pela IA. Ela escolhe as etapas e as taxas; o motor de previsão do próprio projeto calcula visitantes, contactos e vendas a partir daí.
 
 ### Construtor de Páginas
+
 Cole o link de uma página e um navegador interno abre-a, inspeciona-a e devolve o código ao editor. Ou arraste um screenshot e ele converte-o em HTML.
 
 No editor troca textos, imagens, cores, links, tamanhos e secções, arrasta elementos para cima e para baixo, liga os pixéis e exporta tudo em ZIP.
 
 ### Construtor de VSL
+
 Um vídeo do YouTube ou do Google Drive dentro de uma moldura que não mostra nada do YouTube — nem canal, nem controlos, nem logótipo, do início ao fim.
 
 O endereço é seu: `/v/o-nome-que-escolher`, com aviso se já pertencer a outra VSL. E o link partilhado no WhatsApp ou no Facebook leva título, descrição e imagem.
@@ -56,18 +59,31 @@ O endereço é seu: `/v/o-nome-que-escolher`, com aviso se já pertencer a outra
 - Pixéis: Meta, TikTok, GTM, GA4, Clarity, vários de cada
 
 ### Funis de Quiz
-Perguntas que levam cada pessoa ao sítio certo para ela. **32 modelos** prontos — loja guiada, encomenda de comida, pedido de orçamento, marcação de atendimento, diagnóstico de vendas, importação, captação de contactos — e **31 componentes** para montar o seu: escolha, escala, régua, formulário, carrossel, antes e depois, preço, contador, testemunhos, gráfico.
+
+Perguntas que levam cada pessoa ao sítio certo para ela. **35 modelos** prontos — loja guiada, encomenda de comida, pedido de orçamento, marcação de atendimento, diagnóstico de vendas, importação, captação de contactos, e três para quem vende sem stock: recomendação de afiliado, isca digital e produto digital — e **31 componentes** para montar o seu: escolha, escala, régua, formulário, carrossel, antes e depois, preço, contador, testemunhos, gráfico.
 
 Sete vistas: Construtor, Fluxo, Design, Encomendas, Contactos, Resultados e Definições. Cada resposta pontua, cada perfil leva a um destino, e o que é publicado é uma cópia congelada — editar o rascunho não muda o que está no ar até voltar a publicar.
+
+**Pôr no ar e tirar do ar** num botão, no cartão de cada quiz. Pôr no ar publica o rascunho; tirar do ar fecha a porta sem mexer na cópia publicada, para quem já tem o link não ver outra coisa quando voltar.
+
+**Testar abre a página a sério**, num separador novo — a mesma que o visitante vê, em ecrã grande e em telemóvel, mas a ler o rascunho. Não grava nada nos seus números e não carrega pixéis.
+
+**Pixéis e APIs de conversão por quiz.** Meta, TikTok, Google Ads, GA4, GTM e Pinterest, vários de cada. Cada pixel da Meta e do TikTok pode ter o seu **token de API de conversões**, com botão de teste que diz o que a plataforma respondeu. O token é cifrado com AES-256-GCM por uma chave que vive no ambiente do servidor, nunca entra no documento do quiz e nunca volta ao navegador — do painel só se vêem os últimos quatro caracteres. Publicar não exige pixéis: com ou sem eles o quiz vai ao ar, e quem os puser vê os eventos a chegar.
+
+**Vídeo sem a marca da plataforma.** YouTube, Vimeo, Google Drive e Bunny.net, com leitor próprio: sem logótipo, sem nome do canal, sem sugestões no fim. Controlos nossos — play, pausa, 1x a 2x, recuar ao início —, barra de progresso, cartão de arranque e um contador de quem está a ver, com a cidade de quem abre a página. Dezoito campos para o afinar: forma, altura, contorno, cores, opacidade e textos. O botão da oferta aparece aos segundos que escolher, contados a partir do momento em que a pessoa carrega para ouvir — não desde que a página abriu.
+
+**Biblioteca de ilustrações** com pessoas, profissões, grupos, 70 objectos, os logótipos verdadeiros das redes sociais e as **bandeiras de todos os países**.
 
 Todo o quiz nasce com **política de privacidade e rodapé de direitos de autor** já escritos e editáveis. As respostas nunca chegam aos pixéis: eles recebem só o nome do acontecimento.
 
 ### Utilizadores
+
 Administrador cria as contas, define o papel e **quanto de cada ferramenta** cada pessoa pode usar — funis, páginas, VSLs — e vê ao lado o que já criaram. Gera e troca palavras-passe, suspende e remove.
 
 Não há inscrição pública para policiar nem convite por e-mail para se perder: o administrador cria a conta, define a primeira palavra-passe e entrega-a. O primeiro a entrar na instalação é o dono dela.
 
 ### Definições
+
 Marca branca: o seu nome, o seu logótipo, a sua cor em toda a aplicação. E mudança de palavra-passe.
 
 ---
@@ -82,13 +98,13 @@ TanStack Start · React 19 · TypeScript · Tailwind 4 · Supabase (Postgres + A
 
 O SmarTool **não é um site de ficheiros**. É uma aplicação que corre Node em permanência, abre um navegador real para extrair páginas e fala com a Supabase do lado do servidor. Isso decide tudo o resto.
 
-| | Hospedagem partilhada (cPanel) | VPS | Vercel / Netlify |
-|---|---|---|---|
-| Funis com IA | sim, com sorte | **sim** | sim |
-| Construtor de VSL | sim | **sim** | sim |
-| Construtor de páginas | **não** | **sim** | **não** |
-| Processo sempre a correr | raramente permitido | **sim** | não se aplica |
-| Custo típico | 2–5 USD | 5–12 USD | grátis até certo ponto |
+|                          | Hospedagem partilhada (cPanel) | VPS      | Vercel / Netlify       |
+| ------------------------ | ------------------------------ | -------- | ---------------------- |
+| Funis com IA             | sim, com sorte                 | **sim**  | sim                    |
+| Construtor de VSL        | sim                            | **sim**  | sim                    |
+| Construtor de páginas    | **não**                        | **sim**  | **não**                |
+| Processo sempre a correr | raramente permitido            | **sim**  | não se aplica          |
+| Custo típico             | 2–5 USD                        | 5–12 USD | grátis até certo ponto |
 
 **A recomendação: uma VPS de 4 GB.** Ronda os 6 a 12 dólares por mês e é a única opção onde as três ferramentas funcionam. O que a obriga é o construtor de páginas, que abre um Chromium verdadeiro para ler o site que lhe cola — e isso precisa de memória e de permissão para instalar bibliotecas de sistema que uma hospedagem partilhada não dá.
 
@@ -135,15 +151,17 @@ bunx playwright install --with-deps chromium
 cp .env.example .env && nano .env
 ```
 
-| Variável | Onde a encontrar |
-|---|---|
-| `SUPABASE_URL` e `VITE_SUPABASE_URL` | Supabase → Project Settings → API |
-| `SUPABASE_PUBLISHABLE_KEY` e `VITE_SUPABASE_PUBLISHABLE_KEY` | a mesma página, chave `anon` |
-| `SUPABASE_PROJECT_ID` e `VITE_SUPABASE_PROJECT_ID` | o identificador do projeto |
-| `SUPABASE_SERVICE_ROLE_KEY` | a mesma página, chave `service_role` |
-| `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
+| Variável                                                     | Onde a encontrar                     |
+| ------------------------------------------------------------ | ------------------------------------ |
+| `SUPABASE_URL` e `VITE_SUPABASE_URL`                         | Supabase → Project Settings → API    |
+| `SUPABASE_PUBLISHABLE_KEY` e `VITE_SUPABASE_PUBLISHABLE_KEY` | a mesma página, chave `anon`         |
+| `SUPABASE_PROJECT_ID` e `VITE_SUPABASE_PROJECT_ID`           | o identificador do projeto           |
+| `SUPABASE_SERVICE_ROLE_KEY`                                  | a mesma página, chave `service_role` |
+| `ANTHROPIC_API_KEY`                                          | console.anthropic.com → API Keys     |
 
-O armazenamento das imagens dos quizzes é criado pela migração `0015` e não precisa de configuração.
+| `QUIZ_TOKEN_KEY` | 32 bytes em base64: `openssl rand -base64 32` |
+
+O armazenamento das imagens dos quizzes é criado pela migração `0015` e não precisa de configuração. A `QUIZ_TOKEN_KEY` cifra os tokens das APIs de conversão dos quizzes: sem ela, guardar um token dá erro e o resto funciona na mesma. Perdê-la significa voltar a colar os tokens; trocá-la invalida os que já estão guardados.
 
 As que não têm `VITE_` nunca chegam ao browser. A `service_role` e a da Anthropic são dessas — **nunca lhes ponha `VITE_` à frente.**
 
@@ -241,14 +259,21 @@ src/
     _authenticated/   As abas, com sessão
     v.$playerId.tsx   A VSL publicada
     q.$handle.tsx     O quiz publicado
+    q.teste.$id.tsx   O mesmo quiz, a ler o rascunho, sem medir nada
 drizzle/migrations/   Pela ordem dos números
 deploy.sh             Publicar numa VPS com um comando
 docs/                 O que falta, escrito
 ```
 
-**`src/features/quiz/core/` vem de uma skill e está intacto.** Os tipos vivem fora dessa
-pasta, em `core-types.d.ts`, para uma versão nova da skill poder substituir a pasta inteira
-sem levar nada connosco.
+**`src/features/quiz/core/` vem de uma skill.** Os tipos vivem fora dessa pasta, em
+`core-types.d.ts`, para uma versão nova da skill poder substituir a pasta inteira sem levar
+nada connosco.
+
+Lá dentro há **sete pontos de extensão** acrescentados por esta aplicação, cada um marcado
+com um comentário a dizer o que é e o que repor se a pasta for substituída: `registerArt`
+(bandeiras), `registerTemplate` (modelos próprios), `renderVideo` e `o.words` no runtime,
+`onPreview` no construtor e no app, e `renderVideo` no contexto do editor. Tudo o resto —
+os desenhos, os modelos, o leitor de vídeo, os campos — vive fora do núcleo.
 
 ## Decisões que valem a pena conhecer
 
@@ -279,7 +304,11 @@ enquanto está em pausa. Não depende de nada que o YouTube diga — porque o Yo
 
 **Mudou o `.env` e nada mudou.** Reconstrua e reinicie: `./deploy.sh`.
 
-**Um quiz publicado dá página não encontrada.** Só existe depois de carregar em Publicar no construtor. Guardar não publica.
+**Um quiz publicado dá página não encontrada.** Só existe depois de carregar em Publicar no construtor, ou em "Pôr no ar" no cartão. Guardar não publica. Se já publicou, veja se não está em "Tirar do ar": um quiz fora do ar responde como se não existisse.
+
+**O botão da oferta aparece logo, sem ver o vídeo.** O bloco tem "quem já viu não espera outra vez", e a partir da primeira vez que passou o tempo fica gravado nesse navegador. A página de teste começa sempre limpa; a publicada, não. Para ver o que um visitante novo vê, abra numa janela anónima.
+
+**"Corrige isto primeiro" e não encontra o erro.** Veja se não deixou uma caixa de pixel em branco: desde a versão actual elas são descartadas ao gravar, mas um rascunho antigo pode ainda ter uma.
 
 **A aba Utilizadores não abre.** Falta a migração `0013`, que corrige uma recursão nas políticas. Cole-a no SQL Editor.
 
