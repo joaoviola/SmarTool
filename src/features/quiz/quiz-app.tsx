@@ -40,7 +40,11 @@ type App = { destroy: () => void; setTheme: (theme: string) => void; home: () =>
  * do quadrado da cor da marca têm de ser brancos. Nenhum outro desenho do núcleo usa
  * `currentColor`, por isso a regra não apanha mais nada.
  */
-const PATCH_CSS = `.lgrid{grid-auto-rows:max-content}.qz-art svg{color:#fff}`;
+const PATCH_CSS =
+  `.lgrid{grid-auto-rows:max-content}.qz-art svg{color:#fff}` +
+  // O mesmo respiro do telemovel que a pagina publicada leva, para a previa do telemovel
+  // no construtor mostrar o que o visitante vai mesmo ver.
+  `@media(max-width:540px){.qz-main{padding:10px 12px 16px;gap:10px}}`;
 
 /**
  * O cartão do preço muda-se de "Oferta" para "Loja".

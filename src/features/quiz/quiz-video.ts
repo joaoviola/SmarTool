@@ -224,9 +224,10 @@ export function renderQuizVideo(
   video: Video,
   tall: boolean,
 ): HTMLElement | null {
-  // No editor fica o cartaz do núcleo: um vídeo a tocar por baixo de cada repintura do
-  // construtor é barulho, e o dono está a escrever texto, não a ver o filme.
-  if (ctx.edit) return null;
+  // O editor desenha o mesmo leitor que a página, com a mesma moldura, o mesmo cartão e o
+  // mesmo contador — apenas sem carregar o vídeo. Deixá-lo com o cartaz do núcleo criava
+  // duas realidades: o dono configurava uma coisa no painel e via outra na página, e não
+  // tinha como acompanhar o que estava a fazer sem publicar e ir ver.
   // Um ficheiro toca no leitor do próprio navegador, que já não tem marca de ninguém para
   // esconder; e a VSL da casa desenha-se a si mesma. Nos dois casos o núcleo faz melhor.
   if (video.kind === "file" || video.provider === "own" || video.provider === "smartool")
@@ -270,7 +271,9 @@ export function renderQuizVideo(
   }) as HTMLElement;
 
   const frame = h("iframe", {
-    src: embedUrl(video),
+    // No editor o vídeo não carrega: um filme a tocar por baixo de cada repintura do
+    // construtor é barulho para quem está a escrever texto. Tudo o resto é igual.
+    src: ctx.edit ? null : embedUrl(video),
     title: ctx.t("b.video"),
     allow: "autoplay; encrypted-media; picture-in-picture",
     referrerpolicy: "strict-origin-when-cross-origin",
@@ -286,6 +289,18 @@ export function renderQuizVideo(
   let total = 0;
   let speed: number = 1;
   let furthest = 0;
+  /**
+   * O relógio do botão, que não é o relógio do vídeo.
+   *
+   * O vídeo arranca sozinho e sem som — é a única forma de o navegador o deixar arrancar —
+   * e o seu relógio anda desde esse instante. Prender o botão a ele era o mesmo que não o
+   * prender a nada: passados os segundos escolhidos o botão aparecia sozinho, com o vídeo
+   * mudo ao fundo e ninguém a ouvi-lo. Este só começa no primeiro toque, pára quando se
+   * pausa, e é o que vai para `ctx.watch`.
+   */
+  let banked = 0;
+  let since: number | null = null;
+  const played = () => banked + (since === null ? 0 : (Date.now() - since) / 1000);
 
   const say = (func: string, args: unknown[] = []) =>
     frame.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
@@ -439,7 +454,9 @@ export function renderQuizVideo(
 
   // ------------------------------------------------------------------ pintura
   function paint() {
-    const hazy = muted || paused || ended;
+    // No editor fica sempre no estado de arranque: é esse que o dono está a desenhar, e é
+    // o que ele precisa de ver enquanto mexe nas cores e nos textos.
+    const hazy = ctx.edit || muted || paused || ended;
     frame.style.filter = hazy ? "blur(14px)" : "none";
     frame.style.transition = "filter 400ms ease";
     frame.style.transform = `translate(-50%, -50%)${hazy ? " scale(1.08)" : ""}`;
@@ -467,15 +484,30 @@ export function renderQuizVideo(
     if (seconds > furthest) furthest = seconds;
     if (done && !ended) {
       ended = true;
+      stopClock();
       paint();
     }
-    ctx.watch(seconds, total > 0 ? (seconds / total) * 100 : 0, done);
+    // Segundos ouvidos, não segundos decorridos. O fim conta na mesma: quem chega ao fim
+    // do vídeo ganhou o botão, tenha ouvido tudo ou tenha adiantado.
+    const heard = played();
+    ctx.watch(heard, total > 0 ? (heard / total) * 100 : 0, done);
   }
+
+  const startClock = () => {
+    if (since === null) since = Date.now();
+  };
+  const stopClock = () => {
+    if (since !== null) {
+      banked += (Date.now() - since) / 1000;
+      since = null;
+    }
+  };
 
   function tap() {
     if (muted) {
       muted = false;
       paused = false;
+      startClock();
       insist(() => {
         if (video.provider === "youtube") {
           say("unMute");
@@ -494,6 +526,8 @@ export function renderQuizVideo(
     }
     if (ended) return replay();
     paused = !paused;
+    if (paused) stopClock();
+    else startClock();
     if (video.provider === "youtube") say(paused ? "pauseVideo" : "playVideo");
     if (video.provider === "vimeo") vimeo(paused ? "pause" : "play");
     paint();
@@ -504,6 +538,8 @@ export function renderQuizVideo(
     paused = false;
     muted = false;
     at = 0;
+    banked = 0;
+    since = Date.now();
     insist(() => {
       if (video.provider === "youtube") {
         say("seekTo", [0, true]);
@@ -519,6 +555,15 @@ export function renderQuizVideo(
   }
 
   // ------------------------------------------------------------------ ligação
+  if (ctx.edit) {
+    // Sem ligação nenhuma: no editor não há vídeo a quem perguntar as horas.
+    paint();
+    if (above) {
+      const line = above;
+      queueMicrotask(() => box.parentElement?.insertBefore(line, box));
+    }
+    return box;
+  }
   if (video.provider === "youtube") {
     /**
      * Fala com o `<iframe>` por `postMessage`, sem carregar o código do YouTube.

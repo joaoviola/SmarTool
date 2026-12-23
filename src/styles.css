@@ -480,3 +480,20 @@
   height: 15px;
   display: block;
 }
+
+/*
+ * Menos respiro no telemovel, para o video e o botao caberem de uma vez.
+ *
+ * O nucleo poe 24px em cima, 40px em baixo e 16px entre blocos. Num ecra de computador isso
+ * esta certo; num telemovel com um video em pe soma mais de 100px de nada, e empurra os
+ * controlos e o botao para baixo da dobra — quem abre a pagina tem de rolar antes de poder
+ * carregar em play, e muitos nao rolam.
+ *
+ * So abaixo de 540px de largura: no computador fica tudo como estava.
+ */
+@media (max-width: 540px) {
+  .qz-main {
+    padding: 10px 12px 16px;
+    gap: 10px;
+  }
+}

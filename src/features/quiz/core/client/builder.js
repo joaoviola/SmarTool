@@ -659,7 +659,10 @@ export function mountBuilder(host, o) {
     $(".build .side.r").classList.toggle("open", panel === "edit");
   };
   // In the editor a variable shows by its name, so nobody wonders where the text went.
-  const editCtx = () => stillCtx(F, t, editorVars(), { resolveVideo: (s) => video_(s) });
+  // Extension point, added by this host: renderVideo travels into the editor's phone too,
+  // so what the owner configures is what the owner sees. Keep it if the folder is replaced.
+  const editCtx = () =>
+    stillCtx(F, t, editorVars(), { resolveVideo: (s) => video_(s), renderVideo: o.renderVideo });
   function editable(b) {
     const ctx = editCtx();
     const el = h(
