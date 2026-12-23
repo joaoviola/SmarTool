@@ -469,6 +469,60 @@
   font-weight: 700;
   color: var(--qz-text, inherit);
 }
+/*
+ * O cartao bate devagar e as ondas do altifalante acendem-se a vez.
+ *
+ * E o mesmo compasso do nucleo: 1,6s no cartao, 1,5s nas ondas com dois decimos
+ * de atraso entre elas. Sem isto o cartao esta parado, e um cartao parado nao
+ * chama ninguem.
+ *
+ * O cartao esta centrado por translate, por isso o keyframe tem de o repetir —
+ * um transform:scale sozinho mandava-o para o canto a cada batida.
+ */
+@keyframes qzv-be {
+  0%,
+  55%,
+  to {
+    transform: translate(-50%, -50%);
+  }
+  15%,
+  40% {
+    transform: translate(-50%, -50%) scale(1.035);
+  }
+}
+@keyframes qzv-wave {
+  0%,
+  to {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.qzv-c {
+  animation: qzv-be 1.6s infinite;
+}
+.qzv-i .w1,
+.qzv-i .w2,
+.qzv-i .w3 {
+  animation: qzv-wave 1.5s infinite;
+}
+.qzv-i .w2 {
+  animation-delay: 0.2s;
+}
+.qzv-i .w3 {
+  animation-delay: 0.4s;
+}
+/* Quem pediu menos movimento ao sistema nao leva nenhum. */
+@media (prefers-reduced-motion: reduce) {
+  .qzv-c,
+  .qzv-i .w1,
+  .qzv-i .w2,
+  .qzv-i .w3 {
+    animation: none;
+  }
+}
+
 /* O numero e a cidade realcados, quando o dono escolheu uma cor para eles. */
 .qzv-w.hi strong {
   color: var(--qzv-hi);

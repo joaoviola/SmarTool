@@ -138,6 +138,29 @@ function withVideoDefaults(funnel: Funnel): Funnel {
   };
 }
 
+/**
+ * Tira os pixéis que ficaram por preencher.
+ *
+ * Publicar nunca exigiu um pixel — "sem pixéis" é apenas um aviso. O que bloqueava era
+ * outra coisa: carregar em "Adicionar" e deixar o campo vazio deixa lá uma entrada sem
+ * identificador, e uma entrada sem identificador conta como pixel mal escrito, que é erro
+ * e trava a publicação. O dono via "corrige isto primeiro" por causa de uma caixa vazia
+ * que nem sabia que tinha criado.
+ *
+ * Uma entrada vazia não é um pixel: é uma caixa que ninguém chegou a preencher. Desaparece
+ * ao gravar. Um pixel escrito continua a valer, e um escrito mal continua a ser apanhado —
+ * esse erro é útil.
+ */
+function withoutEmptyPixels(funnel: Funnel): Funnel {
+  const settings = funnel["settings"] as Record<string, unknown> | undefined;
+  const tracking = settings?.["tracking"] as Record<string, { id?: unknown }[]> | undefined;
+  if (!tracking) return funnel;
+  const clean: Record<string, { id?: unknown }[]> = {};
+  for (const [channel, list] of Object.entries(tracking))
+    clean[channel] = (list ?? []).filter((pixel) => String(pixel?.id ?? "").trim());
+  return { ...funnel, settings: { ...settings, tracking: clean } };
+}
+
 export function makeQuizApi(reload: () => void): QuizApi {
   const rows = new Map<string, Funnel>();
 
@@ -194,23 +217,24 @@ export function makeQuizApi(reload: () => void): QuizApi {
 
     save: async (funnel) => {
       const id = String(funnel.id ?? "");
+      const clean = withoutEmptyPixels(funnel);
       await saveQuizFunnel({
         data: {
           id,
           name: String(funnel.name ?? ""),
           slug: String(funnel.slug ?? ""),
-          draft: funnel as never,
+          draft: clean as never,
           legal: funnel.legal ?? DEFAULT_LEGAL,
         },
       });
-      rows.set(id, funnel);
+      rows.set(id, clean);
       reload();
       return { revision: 1 };
     },
 
     publish: async (funnel) => {
       const { url } = await publishQuizFunnel({
-        data: { id: String(funnel.id ?? ""), draft: funnel as never },
+        data: { id: String(funnel.id ?? ""), draft: withoutEmptyPixels(funnel) as never },
       });
       reload();
       return { url };
