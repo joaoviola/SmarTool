@@ -55,6 +55,8 @@ export const VIDEO_DEFAULTS = {
   borderWidth: 3,
   /** A cor do cartão de arranque. Vazio usa a cor do quiz. */
   cardColour: "",
+  /** Quanto do cartão deixa ver o vídeo por baixo, de 10 a 100. */
+  cardOpacity: 92,
   noticeText: "",
   listenText: "",
   /** O que se lê quando o vídeo acaba. É aqui que o fim de fluxo ganha urgência. */
@@ -75,6 +77,7 @@ const FIELDS: Field[] = [
   { key: "borderColour", kind: "color", if: "border" },
   { key: "borderWidth", kind: "number", if: "border" },
   { key: "cardColour", kind: "color" },
+  { key: "cardOpacity", kind: "number" },
   { key: "noticeText", kind: "text" },
   { key: "listenText", kind: "text" },
   { key: "endText", kind: "text" },
@@ -131,6 +134,7 @@ export const VIDEO_WORDS = {
     "f.borderColour": "Cor do contorno",
     "f.borderWidth": "Espessura do contorno",
     "f.cardColour": "Cor do cartão de arranque",
+    "f.cardOpacity": "Opacidade do cartão, de 10 a 100",
     "f.noticeText": "Primeira linha do cartão",
     "f.listenText": "Segunda linha do cartão",
     "f.endText": "O que dizer quando o vídeo acaba",
@@ -155,6 +159,7 @@ export const VIDEO_WORDS = {
     "f.borderColour": "Border colour",
     "f.borderWidth": "Border width",
     "f.cardColour": "Start card colour",
+    "f.cardOpacity": "Card opacity, 10 to 100",
     "f.noticeText": "First line of the card",
     "f.listenText": "Second line of the card",
     "f.endText": "What to say when the video ends",

@@ -382,9 +382,10 @@
   font-size: clamp(0.85rem, 2.4vw, 1.05rem);
   line-height: 1.2;
 }
+/* O desenho do som e 48x32, nao quadrado: a altura manda e a largura segue. */
 .qzv-i svg {
-  width: clamp(2rem, 7vw, 3rem);
-  height: clamp(2rem, 7vw, 3rem);
+  height: clamp(1.9rem, 6vw, 2.6rem);
+  width: auto;
 }
 .qzv-b {
   position: absolute;

@@ -50,6 +50,7 @@ type Props = {
   borderColour?: string;
   borderWidth?: number;
   cardColour?: string;
+  cardOpacity?: number;
   noticeText?: string;
   listenText?: string;
   endText?: string;
@@ -210,7 +211,9 @@ const ICON = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
   pause:
     '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
-  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m23 9-6 6m0-6 6 6"/></svg>',
+  // O mesmo desenho que o núcleo usa no seu cartão: altifalante, ondas e a barra por
+  // cima. O dono escolheu este, e com razão — lê-se de longe como "está sem som".
+  mute: '<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12v8h6l8 7V5l-8 7z" fill="currentColor"/><path d="M27 11c2 3 2 7 0 10" opacity=".75"/><path d="M32 8c4 5 4 11 0 16" opacity=".55"/><path d="M37 5c6 7 6 15 0 22" opacity=".35"/><path d="M4 3l38 26"/></svg>',
   replay:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -228,7 +231,7 @@ const SPEEDS = [1, 1.25, 1.5, 2] as const;
  *
  * Daqui sai para os dois sítios: para a folha adoptada do shadow root e para a página.
  */
-export const PLAYER_CSS = `.qzv {border-radius: 18px; color: #fff} .qzv-g {position: absolute; inset: 0; z-index: 10; background: transparent; border: 0; cursor: pointer} .qzv-u {position: absolute; top: 8px; right: 8px; z-index: 30; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer; backdrop-filter: blur(4px)} .qzv-u svg {width: 17px; height: 17px} .qzv-c {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(78%, 22rem); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 24px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--qz-primary, #1240e0) 92%, transparent); color: #fff; font-weight: 700; text-align: center; cursor: pointer; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45)} .qzv-c.over {background: color-mix(in srgb, var(--qz-bad, #c22222) 92%, transparent)} .qzv-c b {font-size: clamp(0.85rem, 2.4vw, 1.05rem); line-height: 1.2} .qzv-i svg {width: clamp(2rem, 7vw, 3rem); height: clamp(2rem, 7vw, 3rem)} .qzv-b {position: absolute; inset-inline: 0; bottom: 0; z-index: 25; display: flex; flex-direction: column; background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(8px); border-end-start-radius: inherit; border-end-end-radius: inherit} .qzv-p {height: 10px; width: 100%; background: rgba(255, 255, 255, 0.2); color: var(--qz-primary, #1240e0)} .qzv-t {display: flex; align-items: center; gap: 4px; padding: 6px 8px} .qzv-b.slim .qzv-t {display: none} .qzv-k {border: 0; background: none; color: #fff; padding: 4px 8px; cursor: pointer; display: grid; place-items: center} .qzv-s svg {width: 20px; height: 20px} .qzv-r {border: 0; background: none; color: #fff; font: inherit; font-size: 12px; font-weight: 700; opacity: 0.9; padding: 2px 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis} .qzv-x {border: 0; background: none; color: #fff; font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; opacity: 0.7; cursor: pointer} .qzv-x.on {background: rgba(255, 255, 255, 0.25); opacity: 1} .qzv-w {display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 14px; font-size: 13px; font-weight: 700; color: var(--qz-text, inherit)} .qzv-w.hi strong {color: var(--qzv-hi)} .qzv-city {font-weight: 800} .qzv-e svg {width: 15px; height: 15px; display: block}
+export const PLAYER_CSS = `.qzv {border-radius: 18px; color: #fff} .qzv-g {position: absolute; inset: 0; z-index: 10; background: transparent; border: 0; cursor: pointer} .qzv-u {position: absolute; top: 8px; right: 8px; z-index: 30; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer; backdrop-filter: blur(4px)} .qzv-u svg {width: 17px; height: 17px} .qzv-c {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(78%, 22rem); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 24px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--qz-primary, #1240e0) 92%, transparent); color: #fff; font-weight: 700; text-align: center; cursor: pointer; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45)} .qzv-c.over {background: color-mix(in srgb, var(--qz-bad, #c22222) 92%, transparent)} .qzv-c b {font-size: clamp(0.85rem, 2.4vw, 1.05rem); line-height: 1.2} .qzv-i svg {height: clamp(1.9rem, 6vw, 2.6rem); width: auto} .qzv-b {position: absolute; inset-inline: 0; bottom: 0; z-index: 25; display: flex; flex-direction: column; background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(8px); border-end-start-radius: inherit; border-end-end-radius: inherit} .qzv-p {height: 10px; width: 100%; background: rgba(255, 255, 255, 0.2); color: var(--qz-primary, #1240e0)} .qzv-t {display: flex; align-items: center; gap: 4px; padding: 6px 8px} .qzv-b.slim .qzv-t {display: none} .qzv-k {border: 0; background: none; color: #fff; padding: 4px 8px; cursor: pointer; display: grid; place-items: center} .qzv-s svg {width: 20px; height: 20px} .qzv-r {border: 0; background: none; color: #fff; font: inherit; font-size: 12px; font-weight: 700; opacity: 0.9; padding: 2px 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis} .qzv-x {border: 0; background: none; color: #fff; font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; opacity: 0.7; cursor: pointer} .qzv-x.on {background: rgba(255, 255, 255, 0.25); opacity: 1} .qzv-w {display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 14px; font-size: 13px; font-weight: 700; color: var(--qz-text, inherit)} .qzv-w.hi strong {color: var(--qzv-hi)} .qzv-city {font-weight: 800} .qzv-e svg {width: 15px; height: 15px; display: block}
 @media(max-width:540px){.qz-main{padding:10px 12px 16px;gap:10px}}`;
 
 /**
@@ -359,9 +362,11 @@ export function renderQuizVideo(
   const centre = h("button", {
     type: "button",
     class: "qzv-c",
-    ...(props.cardColour
-      ? { style: { background: `color-mix(in srgb, ${props.cardColour} 92%, transparent)` } }
-      : {}),
+    style: {
+      background: `color-mix(in srgb, ${
+        props.cardColour || "var(--qz-primary, #1240e0)"
+      } ${Math.min(100, Math.max(10, Number(props.cardOpacity) || 92))}%, transparent)`,
+    },
   }) as HTMLButtonElement;
   const centreTop = h("b", null, "") as HTMLElement;
   const centreIcon = h("span", { class: "qzv-i", html: ICON.mute }) as HTMLElement;
