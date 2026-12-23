@@ -3,6 +3,8 @@ import {
   createQuizFunnel,
   deleteQuizFunnel,
   listQuizFunnels,
+  loadQuizEvents,
+  loadQuizStats,
   publishQuizFunnel,
   saveQuizFunnel,
   setQuizLive,
@@ -39,7 +41,7 @@ export type QuizApi = {
   remove: (id: string) => Promise<void>;
   save: (funnel: Funnel) => Promise<{ revision: number }>;
   publish: (funnel: Funnel) => Promise<{ url: string }>;
-  events: () => Promise<unknown[]>;
+  events: (id: string) => Promise<unknown[]>;
   contacts: () => Promise<Record<string, unknown>>;
   saveContact: () => Promise<void>;
   removeContact: () => Promise<void>;
@@ -62,7 +64,7 @@ export type QuizApi = {
   };
 };
 
-/** Os números que a lista mostra em cada cartão. Zero enquanto não houver recolha. */
+/** O que um quiz mostra antes de alguém lá ter passado. */
 const NO_STATS = {
   visits: 0,
   leads: 0,
@@ -177,7 +179,13 @@ export function makeQuizApi(reload: () => void): QuizApi {
 
   return {
     list: async () => {
-      const { funnels } = await listQuizFunnels();
+      // Os números vêm agregados numa consulta só: trazer os acontecimentos todos para
+      // contar quatro coisas seria pedir dezenas de milhares de linhas de dez em dez
+      // segundos, que é a cadência com que a lista se repinta sozinha.
+      const [{ funnels }, { stats }] = await Promise.all([
+        listQuizFunnels(),
+        loadQuizStats().catch(() => ({ stats: {} as Record<string, typeof NO_STATS> })),
+      ]);
       return funnels.map((row) => {
         const funnel = withVideoDefaults({
           ...((row.draft as Funnel | null) ?? {}),
@@ -194,7 +202,7 @@ export function makeQuizApi(reload: () => void): QuizApi {
           url: row.slug ? `/q/${row.slug}` : `/q/${row.id}`,
           updatedAt: row.updatedAt,
           funnel,
-          stats: NO_STATS,
+          stats: stats[row.id] ?? NO_STATS,
         };
       });
     },
@@ -267,8 +275,17 @@ export function makeQuizApi(reload: () => void): QuizApi {
       reload();
     },
 
-    // Ainda sem recolha: devolvem vazio em vez de mentir com números inventados.
-    events: async () => [],
+    /**
+     * Os acontecimentos do quiz, que é de onde o núcleo tira tudo o resto.
+     *
+     * Resultados, Contactos e Encomendas são todos calculados a partir desta lista. Durante
+     * um tempo isto devolvia uma lista vazia: a recolha funcionava, os acontecimentos
+     * entravam na base, e as três vistas mostravam zeros — como se ninguém tivesse passado.
+     */
+    events: async (id) => (await loadQuizEvents({ data: { id: String(id) } })).events,
+
+    // Os contactos e as encomendas que o dono anota à mão (estado, nota, removido) ainda não
+    // têm onde ser guardados. O que o visitante fez vem todo dos acontecimentos acima.
     contacts: async () => ({}),
     saveContact: async () => {},
     removeContact: async () => {},

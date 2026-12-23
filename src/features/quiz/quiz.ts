@@ -71,6 +71,17 @@ export type QuizFunnel = {
   active: boolean;
 };
 
+/** Os quatro números que o cartão de cada quiz mostra, dos últimos sete dias. */
+export type QuizStats = {
+  visits: number;
+  leads: number;
+  orders: number;
+  interactionRate: number;
+  completionRate: number;
+  /** Quantos estão no quiz neste minuto. */
+  now: number;
+};
+
 /** O mesmo tratamento que o endereço da VSL leva, pelas mesmas razões. */
 export function cleanSlug(input: string): string {
   return input

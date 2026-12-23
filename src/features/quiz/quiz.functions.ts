@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
 
-import { cleanSlug, MAX_QUIZ_NAME, quizLegalSchema, type QuizFunnel } from "./quiz";
+import { cleanSlug, MAX_QUIZ_NAME, quizLegalSchema, type QuizFunnel, type QuizStats } from "./quiz";
 
 /**
  * Cada uma destas pede o dono antes de escrever. As políticas da base já o exigem, mas uma
@@ -222,4 +222,120 @@ export const uploadQuizImage = createServerFn({ method: "POST" })
     }
     const { data: pub } = supabaseAdmin.storage.from("quiz-images").getPublicUrl(path);
     return { url: pub.publicUrl };
+  });
+
+/**
+ * Os acontecimentos de um quiz, para os Resultados, os Contactos e as Encomendas.
+ *
+ * O núcleo calcula tudo a partir desta lista: visitas, taxa de interacção, taxa de
+ * conclusão, quem deixou contacto e o que encomendou. Enquanto isto devolvia uma lista
+ * vazia, a recolha funcionava — os acontecimentos entravam na base — e as três vistas
+ * mostravam zeros, como se ninguém tivesse passado por lá.
+ */
+export const loadQuizEvents = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ id: z.uuid() }).parse(data))
+  .handler(async ({ data, context }): Promise<{ events: Json[] }> => {
+    // Pelo dono, não só pelo funil: a política da base já o exige, e uma segunda fechadura
+    // custa nada.
+    const { data: mine } = await context.supabase
+      .from("quiz_funnels")
+      .select("id")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (!mine) return { events: [] };
+
+    const { data: rows, error } = await context.supabase
+      .from("quiz_events")
+      .select("id,sid,vid,type,step_id,block_id,data,at")
+      .eq("funnel_id", data.id)
+      .order("at", { ascending: true })
+      .limit(20000);
+    if (error) {
+      console.error("loadQuizEvents failed", error);
+      return { events: [] };
+    }
+    return {
+      events: (rows ?? []).map((row) => ({
+        id: row.id,
+        sid: row.sid,
+        vid: row.vid,
+        type: row.type,
+        stepId: row.step_id ?? undefined,
+        blockId: row.block_id ?? undefined,
+        data: row.data ?? {},
+        // O núcleo conta em milissegundos; a base guarda a data por extenso.
+        at: new Date(row.at).getTime(),
+      })) as Json[],
+    };
+  });
+
+/**
+ * Os números que cada cartão da lista mostra, sem trazer os acontecimentos todos.
+ *
+ * Trazer tudo para contar quatro números seria pedir à base dezenas de milhares de linhas
+ * de cada vez que a lista abre, e a lista abre sozinha de dez em dez segundos.
+ */
+export const loadQuizStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ stats: Record<string, QuizStats> }> => {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const { data: rows, error } = await context.supabase
+      .from("quiz_events")
+      .select("funnel_id,sid,type,at")
+      .gte("at", since)
+      .limit(50000);
+    if (error) {
+      console.error("loadQuizStats failed", error);
+      return { stats: {} };
+    }
+
+    const now = Date.now();
+    const per = new Map<
+      string,
+      {
+        visits: Set<string>;
+        acted: Set<string>;
+        done: Set<string>;
+        leads: number;
+        orders: number;
+        live: Set<string>;
+      }
+    >();
+    for (const row of rows ?? []) {
+      const key = row.funnel_id;
+      let box = per.get(key);
+      if (!box) {
+        box = {
+          visits: new Set(),
+          acted: new Set(),
+          done: new Set(),
+          leads: 0,
+          orders: 0,
+          live: new Set(),
+        };
+        per.set(key, box);
+      }
+      box.visits.add(row.sid);
+      // Interagiu é ter feito alguma coisa além de abrir a página.
+      if (["answer", "lead", "click", "order", "start"].includes(row.type)) box.acted.add(row.sid);
+      if (row.type === "complete") box.done.add(row.sid);
+      if (row.type === "lead") box.leads += 1;
+      if (row.type === "order") box.orders += 1;
+      if (now - new Date(row.at).getTime() < 60_000) box.live.add(row.sid);
+    }
+
+    const stats: Record<string, QuizStats> = {};
+    for (const [id, box] of per) {
+      const visits = box.visits.size || 1;
+      stats[id] = {
+        visits: box.visits.size,
+        leads: box.leads,
+        orders: box.orders,
+        interactionRate: box.acted.size / visits,
+        completionRate: box.done.size / visits,
+        now: box.live.size,
+      };
+    }
+    return { stats };
   });
