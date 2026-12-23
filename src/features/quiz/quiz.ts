@@ -67,6 +67,8 @@ export type QuizFunnel = {
   publishedAt: string | null;
   revision: number;
   updatedAt: string;
+  /** Falso tira o quiz do ar sem perder o que está publicado. */
+  active: boolean;
 };
 
 /** O mesmo tratamento que o endereço da VSL leva, pelas mesmas razões. */

@@ -97,12 +97,16 @@ export const WORDS = (dictionaries: Record<string, Record<string, string>>) => (
   pt: {
     ...dictionaries["pt"],
     "g.flags": "Bandeiras",
+    "a.takeDown": "Tirar do ar",
+    "a.goLive": "Pôr no ar",
     ...PLAYER_WORDS.pt,
     ...VIDEO_WORDS.pt,
   },
   en: {
     ...dictionaries["en"],
     "g.flags": "Flags",
+    "a.takeDown": "Take down",
+    "a.goLive": "Put on air",
     ...PLAYER_WORDS.en,
     ...VIDEO_WORDS.en,
   },

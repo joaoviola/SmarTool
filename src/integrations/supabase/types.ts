@@ -269,6 +269,7 @@ export type Database = {
       };
       quiz_funnels: {
         Row: {
+          active: boolean
           created_at: string;
           draft: Json;
           id: string;
@@ -282,6 +283,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          active?: boolean;
           created_at?: string;
           draft?: Json;
           id?: string;
@@ -294,6 +296,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          active?: boolean;
           created_at?: string;
           draft?: Json;
           id?: string;

@@ -10,7 +10,7 @@ import { cleanSlug, MAX_QUIZ_NAME, quizLegalSchema, type QuizFunnel } from "./qu
  * Cada uma destas pede o dono antes de escrever. As políticas da base já o exigem, mas uma
  * segunda fechadura no servidor custa nada e apanha o dia em que uma política for mexida.
  */
-const COLUMNS = "id,name,slug,draft,published,published_at,revision,updated_at";
+const COLUMNS = "id,name,slug,draft,published,published_at,revision,updated_at,active";
 
 export const listQuizFunnels = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -34,6 +34,7 @@ export const listQuizFunnels = createServerFn({ method: "GET" })
         publishedAt: row.published_at,
         revision: row.revision ?? 1,
         updatedAt: row.updated_at,
+        active: row.active ?? true,
       })),
     };
   });
@@ -164,6 +165,29 @@ export const loadQuizDraft = createServerFn({ method: "GET" })
       return null;
     }
     return row ? { name: row.name ?? "", draft: row.draft } : null;
+  });
+
+/**
+ * Põe um quiz no ar ou tira-o, sem lhe tocar no que está publicado.
+ *
+ * Despublicar apagando a data perdia a cópia congelada, e voltar a pôr no ar obrigava a
+ * publicar outra vez — quem tivesse o link via um quiz diferente do que lhe tinham mandado.
+ * Isto fecha a porta e deixa a casa como estava.
+ */
+export const setQuizLive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ id: z.uuid(), active: z.boolean() }).parse(data))
+  .handler(async ({ data, context }): Promise<{ ok: true }> => {
+    const { error } = await context.supabase
+      .from("quiz_funnels")
+      .update({ active: data.active })
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
+    if (error) {
+      console.error("setQuizLive failed", error);
+      throw new Error("Could not change the quiz");
+    }
+    return { ok: true };
   });
 
 /** Até 4 MB: acima disso é uma fotografia que ninguém quis encolher, e o quiz fica lento. */

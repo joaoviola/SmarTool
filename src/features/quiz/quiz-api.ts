@@ -5,6 +5,7 @@ import {
   listQuizFunnels,
   publishQuizFunnel,
   saveQuizFunnel,
+  setQuizLive,
   uploadQuizImage,
 } from "./quiz.functions";
 import {
@@ -46,6 +47,8 @@ export type QuizApi = {
   saveOrder: () => Promise<void>;
   removeOrder: () => Promise<void>;
   uploadImage: (file: File) => Promise<string>;
+  /** Põe o quiz no ar ou tira-o, sem publicar outra vez. */
+  setLive: (id: string, active: boolean) => Promise<void>;
   /** Os tokens das APIs de conversão deste quiz. O núcleo só desenha o campo com isto. */
   secrets: (funnelId: string) => {
     status: () => Promise<TokenStatus>;
@@ -184,7 +187,10 @@ export function makeQuizApi(reload: () => void): QuizApi {
         rows.set(row.id, funnel);
         return {
           id: row.id,
-          live: Boolean(row.publishedAt),
+          // No ar é publicado **e** ligado: um quiz desligado continua gravado, mas a
+          // porta está fechada e o cartão tem de o dizer.
+          live: Boolean(row.publishedAt) && row.active,
+          active: row.active,
           url: row.slug ? `/q/${row.slug}` : `/q/${row.id}`,
           updatedAt: row.updatedAt,
           funnel,
@@ -238,6 +244,11 @@ export function makeQuizApi(reload: () => void): QuizApi {
       });
       reload();
       return { url };
+    },
+
+    setLive: async (id, active) => {
+      await setQuizLive({ data: { id, active } });
+      reload();
     },
 
     // Ainda sem recolha: devolvem vazio em vez de mentir com números inventados.

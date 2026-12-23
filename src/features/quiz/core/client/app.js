@@ -182,6 +182,14 @@ export function mountQuizApp(host, o) {
                   hasShop(q.funnel) ? bt(t("v.orders"), go("orders")) : null,
                   bt(t("v.leads"), go("leads")),
                   bt(t("v.settings"), go("settings")),
+                  // Extension point, added by this host: on air / off air, without
+                  // publishing again. Keep it if the skill folder replaces this one.
+                  api.setLive
+                    ? bt(t(q.active === false ? "a.goLive" : "a.takeDown"), async () => {
+                        await api.setLive(q.id, q.active === false);
+                        load();
+                      })
+                    : null,
                   h("button", {
                     type: "button",
                     class: "ib",

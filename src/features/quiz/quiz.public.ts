@@ -34,7 +34,9 @@ export const getPublicQuiz = createServerFn({ method: "GET" })
     const query = supabaseAdmin
       .from("quiz_funnels")
       .select("id,slug,published")
-      .not("published_at", "is", null);
+      .not("published_at", "is", null)
+      // Fora do ar é fora do ar: o documento continua gravado, a porta é que está fechada.
+      .eq("active", true);
     const { data: row } = await (
       UUID.test(data.handle) ? query.eq("id", data.handle) : query.ilike("slug", data.handle)
     ).maybeSingle();
@@ -74,7 +76,8 @@ export const collectQuizEvents = createServerFn({ method: "POST" })
     const query = supabaseAdmin
       .from("quiz_funnels")
       .select("id,published")
-      .not("published_at", "is", null);
+      .not("published_at", "is", null)
+      .eq("active", true);
     const { data: row } = await (
       UUID.test(data.handle) ? query.eq("id", data.handle) : query.ilike("slug", data.handle)
     ).maybeSingle();
