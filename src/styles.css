@@ -298,3 +298,202 @@
     animation: none;
   }
 }
+
+/*
+ * O quiz publicado desenha fora de um shadow root, por isso o remendo do construtor não lhe
+ * chega e tem de estar aqui também.
+ *
+ * Os logotipos das redes sociais sao pintados com `currentColor`, para o bloco de redes
+ * continuar certo nos seus tres estilos. Na biblioteca de ilustracoes o desenho vai dentro
+ * de um quadrado da cor da marca e ai tem de ser branco. Nenhum desenho do nucleo usa
+ * `currentColor`, por isso esta regra nao apanha mais nada.
+ */
+.qz-art svg {
+  color: #fff;
+}
+
+/*
+ * O leitor de video do quiz (quiz-video.ts).
+ *
+ * Vive no shadow root do construtor e fora dele na pagina publicada, por isso as regras
+ * estao aqui e tambem em PATCH_CSS. Sao as mesmas; duplicadas de proposito, porque um
+ * shadow root nao ve esta folha e a pagina publicada nao ve a adoptada.
+ */
+.qzv {
+  border-radius: 18px;
+  color: #fff;
+}
+.qzv-g {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.qzv-u {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 30;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.qzv-u svg {
+  width: 17px;
+  height: 17px;
+}
+.qzv-c {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  width: min(78%, 22rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 18px 24px;
+  border: 0;
+  border-radius: 14px;
+  /* A cor do quiz, nao um cinzento qualquer: o cartao e a coisa mais vista do video e
+     tem de ser da marca de quem vende. */
+  background: color-mix(in srgb, var(--qz-primary, #1240e0) 92%, transparent);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+/* Terminado e outra conversa: o verde convida a continuar, isto avisa que acabou. */
+.qzv-c.over {
+  background: color-mix(in srgb, var(--qz-bad, #c22222) 92%, transparent);
+}
+.qzv-c b {
+  font-size: clamp(0.85rem, 2.4vw, 1.05rem);
+  line-height: 1.2;
+}
+.qzv-i svg {
+  width: clamp(2rem, 7vw, 3rem);
+  height: clamp(2rem, 7vw, 3rem);
+}
+.qzv-b {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+.qzv-p {
+  height: 10px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--qz-primary, #1240e0);
+}
+.qzv-t {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+}
+.qzv-b.slim .qzv-t {
+  display: none;
+}
+.qzv-k {
+  border: 0;
+  background: none;
+  color: #fff;
+  padding: 4px 8px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.qzv-s svg {
+  width: 20px;
+  height: 20px;
+}
+.qzv-r {
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.9;
+  padding: 2px 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qzv-x {
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.qzv-x.on {
+  background: rgba(255, 255, 255, 0.25);
+  opacity: 1;
+}
+.qzv-w {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  /* Descolada do video: encostada a moldura lia-se como parte do leitor e ninguem lhe
+     prestava atencao. */
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--qz-text, inherit);
+}
+/* O numero e a cidade realcados, quando o dono escolheu uma cor para eles. */
+.qzv-w.hi strong {
+  color: var(--qzv-hi);
+}
+.qzv-city {
+  font-weight: 800;
+}
+.qzv-e svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+/*
+ * Menos respiro no telemovel, para o video e o botao caberem de uma vez.
+ *
+ * O nucleo poe 24px em cima, 40px em baixo e 16px entre blocos. Num ecra de computador isso
+ * esta certo; num telemovel com um video em pe soma mais de 100px de nada, e empurra os
+ * controlos e o botao para baixo da dobra — quem abre a pagina tem de rolar antes de poder
+ * carregar em play, e muitos nao rolam.
+ *
+ * So abaixo de 540px de largura: no computador fica tudo como estava.
+ */
+@media (max-width: 540px) {
+  .qz-main {
+    padding: 10px 12px 16px;
+    gap: 10px;
+  }
+}

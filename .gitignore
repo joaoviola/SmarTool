@@ -42,3 +42,6 @@ supabase/.branches/
 
 # Ferramenta externa que nao faz parte deste projeto
 .lovable/
+
+# Dependencias do nucleo do quiz (vendorizado, nao alterar)
+src/features/quiz/core/node_modules/

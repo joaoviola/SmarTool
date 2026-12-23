@@ -1,0 +1,273 @@
+import { DEFAULT_LEGAL } from "./quiz";
+import {
+  createQuizFunnel,
+  deleteQuizFunnel,
+  listQuizFunnels,
+  publishQuizFunnel,
+  saveQuizFunnel,
+  uploadQuizImage,
+} from "./quiz.functions";
+import {
+  loadQuizTokens,
+  removeQuizToken,
+  saveQuizToken,
+  testQuizToken,
+  type CapiChannel,
+  type TokenStatus,
+} from "./quiz-tracking";
+import { VIDEO_DEFAULTS } from "./quiz-video-fields";
+
+/**
+ * O que o núcleo pede à aplicação para a aba funcionar, num sítio só.
+ *
+ * Cada nome e cada forma vêm do contrato escrito no topo de `core/client/app.js`. Mudar um
+ * deles aqui parte a aba em silêncio, por isso ficam juntos e comentados.
+ */
+
+type Funnel = Record<string, unknown> & {
+  id?: string;
+  name?: string;
+  slug?: string;
+  legal?: typeof DEFAULT_LEGAL;
+};
+
+export type QuizApi = {
+  list: () => Promise<unknown[]>;
+  create: (funnel: Funnel) => Promise<unknown>;
+  load: (id: string) => Promise<unknown>;
+  remove: (id: string) => Promise<void>;
+  save: (funnel: Funnel) => Promise<{ revision: number }>;
+  publish: (funnel: Funnel) => Promise<{ url: string }>;
+  events: () => Promise<unknown[]>;
+  contacts: () => Promise<Record<string, unknown>>;
+  saveContact: () => Promise<void>;
+  removeContact: () => Promise<void>;
+  orders: () => Promise<Record<string, unknown>>;
+  saveOrder: () => Promise<void>;
+  removeOrder: () => Promise<void>;
+  uploadImage: (file: File) => Promise<string>;
+  /** Os tokens das APIs de conversão deste quiz. O núcleo só desenha o campo com isto. */
+  secrets: (funnelId: string) => {
+    status: () => Promise<TokenStatus>;
+    save: (channel: string, pixelId: string, token: string) => Promise<void>;
+    remove: (channel: string, pixelId: string) => Promise<void>;
+    test: (
+      channel: string,
+      pixelId: string,
+      testCode: string,
+    ) => Promise<{ ok: boolean; message: string }>;
+  };
+};
+
+/** Os números que a lista mostra em cada cartão. Zero enquanto não houver recolha. */
+const NO_STATS = {
+  visits: 0,
+  leads: 0,
+  orders: 0,
+  interactionRate: 0,
+  completionRate: 0,
+  now: 0,
+};
+
+/**
+ * A frase que explica o código ao cliente, escrita no bloco Resumo de quem vende.
+ *
+ * Tem de estar à frente dele **antes** de confirmar, e tem de dizer o porquê — um código sem
+ * explicação é um número que ninguém guarda, e na porta ninguém o sabe dizer. O campo `note`
+ * do Resumo já existe no núcleo; isto só o preenche quando o dono ainda não escreveu nada,
+ * para nunca apagar o texto dele.
+ */
+const CODE_NOTE =
+  "Guarde o código que vai receber a seguir: é com ele que confirma a entrega, " +
+  "depois de receber a encomenda e de pagar. Serve para ninguém receber o seu produto por si.";
+
+function withCodeNote(funnel: Funnel): Funnel {
+  const steps = funnel["steps"];
+  if (!Array.isArray(steps)) return funnel;
+  return {
+    ...funnel,
+    steps: steps.map((step) => {
+      const blocks = (step as { blocks?: unknown })?.blocks;
+      if (!Array.isArray(blocks)) return step;
+      return {
+        ...(step as object),
+        blocks: blocks.map((block) => {
+          const b = block as { type?: string; props?: Record<string, unknown> };
+          if (b.type !== "summary") return block;
+          const note = String(b.props?.["note"] ?? "").trim();
+          // Acrescenta, não substitui: o modelo já diz coisas suas e elas continuam a ser
+          // verdade. Se já falar de código, fica como está — o dono escreveu-o.
+          if (/c[óo]digo/i.test(note)) return block;
+          return {
+            ...b,
+            props: { ...b.props, note: note ? `${note} ${CODE_NOTE}` : CODE_NOTE },
+          };
+        }),
+      };
+    }),
+  };
+}
+
+/**
+ * Põe nos blocos de vídeo os campos que o editor passou a ter.
+ *
+ * `make()` só corre em blocos novos, por isso um vídeo montado antes destes campos
+ * existirem não tinha nenhum deles — e no painel os sub-campos ficavam escondidos, porque
+ * dependem de um interruptor que ainda não estava lá. O dono via "mostrar quantos estão a
+ * ver" desligado enquanto o leitor já os mostrava.
+ *
+ * Só preenche o que falta: um valor que o dono tenha escrito nunca é tocado.
+ */
+function withVideoDefaults(funnel: Funnel): Funnel {
+  const steps = funnel["steps"];
+  if (!Array.isArray(steps)) return funnel;
+  return {
+    ...funnel,
+    steps: steps.map((step) => {
+      const blocks = (step as { blocks?: unknown })?.blocks;
+      if (!Array.isArray(blocks)) return step;
+      return {
+        ...(step as object),
+        blocks: blocks.map((block) => {
+          const b = block as { type?: string; props?: Record<string, unknown> };
+          if (b.type !== "video") return block;
+          return { ...b, props: { ...VIDEO_DEFAULTS, ...b.props } };
+        }),
+      };
+    }),
+  };
+}
+
+export function makeQuizApi(reload: () => void): QuizApi {
+  const rows = new Map<string, Funnel>();
+
+  /**
+   * O que o servidor sabe dos tokens deste quiz: os últimos quatro caracteres de cada um.
+   *
+   * Guardado aqui para o painel não ter de voltar a perguntar a cada repintura. Vazio até
+   * o construtor abrir um quiz e pedir o estado.
+   */
+  let tokens: TokenStatus = {};
+
+  return {
+    list: async () => {
+      const { funnels } = await listQuizFunnels();
+      return funnels.map((row) => {
+        const funnel = withVideoDefaults({
+          ...((row.draft as Funnel | null) ?? {}),
+          id: row.id,
+          name: row.name,
+        } as Funnel);
+        rows.set(row.id, funnel);
+        return {
+          id: row.id,
+          live: Boolean(row.publishedAt),
+          url: row.slug ? `/q/${row.slug}` : `/q/${row.id}`,
+          updatedAt: row.updatedAt,
+          funnel,
+          stats: NO_STATS,
+        };
+      });
+    },
+
+    create: async (funnel) => {
+      // O documento vem já montado pelo modelo que o dono escolheu na galeria. O rodapé
+      // legal entra por cima: um quiz pergunta sobre saúde, dinheiro ou crenças, e quem
+      // responde tem o direito de saber o que lhes acontece antes de as dar.
+      const withLegal = withCodeNote({ ...funnel, legal: funnel.legal ?? DEFAULT_LEGAL });
+      const { id } = await createQuizFunnel({
+        data: { name: String(funnel.name ?? "Quiz"), draft: withLegal as never },
+      });
+      const saved = { ...withLegal, id } as Funnel;
+      rows.set(id, saved);
+      reload();
+      return saved;
+    },
+
+    load: async (id) => rows.get(id) ?? null,
+
+    remove: async (id) => {
+      await deleteQuizFunnel({ data: { id } });
+      rows.delete(id);
+      reload();
+    },
+
+    save: async (funnel) => {
+      const id = String(funnel.id ?? "");
+      await saveQuizFunnel({
+        data: {
+          id,
+          name: String(funnel.name ?? ""),
+          slug: String(funnel.slug ?? ""),
+          draft: funnel as never,
+          legal: funnel.legal ?? DEFAULT_LEGAL,
+        },
+      });
+      rows.set(id, funnel);
+      reload();
+      return { revision: 1 };
+    },
+
+    publish: async (funnel) => {
+      const { url } = await publishQuizFunnel({
+        data: { id: String(funnel.id ?? ""), draft: funnel as never },
+      });
+      reload();
+      return { url };
+    },
+
+    // Ainda sem recolha: devolvem vazio em vez de mentir com números inventados.
+    events: async () => [],
+    contacts: async () => ({}),
+    saveContact: async () => {},
+    removeContact: async () => {},
+    orders: async () => ({}),
+    saveOrder: async () => {},
+    removeOrder: async () => {},
+
+    /**
+     * Os tokens das APIs de conversão da Meta e do TikTok, deste quiz.
+     *
+     * Um por pixel, como as plataformas os emitem, e tantos quantos este quiz precisar.
+     * Ficam cifrados no servidor e nunca voltam para cá: daqui só se vê os últimos quatro
+     * caracteres, que chegam para o dono reconhecer qual é.
+     */
+    secrets: (funnelId) => ({
+      status: async () => {
+        tokens = await loadQuizTokens({ data: { funnelId } });
+        return tokens;
+      },
+      save: async (channel, pixelId, token) => {
+        const { last4 } = await saveQuizToken({
+          data: { funnelId, channel: channel as CapiChannel, pixelId, token },
+        });
+        tokens = { ...tokens, [`${channel}:${pixelId}`]: last4 };
+      },
+      remove: async (channel, pixelId) => {
+        await removeQuizToken({
+          data: { funnelId, channel: channel as CapiChannel, pixelId },
+        });
+        const next = { ...tokens };
+        delete next[`${channel}:${pixelId}`];
+        tokens = next;
+      },
+      test: async (channel, pixelId, testCode) =>
+        testQuizToken({
+          data: { funnelId, channel: channel as CapiChannel, pixelId, testCode },
+        }),
+    }),
+
+    // As imagens vão para o armazenamento, senão desapareciam ao fechar o separador e o
+    // quiz publicado ficava com buracos onde havia fotografias.
+    uploadImage: async (file: File) => {
+      const { url } = await uploadQuizImage({
+        data: {
+          name: file.name,
+          type: file.type,
+          bytes: Array.from(new Uint8Array(await file.arrayBuffer())),
+        },
+      });
+      return url;
+    },
+  };
+}

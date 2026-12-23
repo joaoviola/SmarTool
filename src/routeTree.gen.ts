@@ -18,13 +18,16 @@ import { Route as AuthenticatedFunisRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedMapasRouteImport } from './routes/_authenticated/mapas'
 import { Route as AuthenticatedPaginasRouteImport } from './routes/_authenticated/paginas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedQuizRouteImport } from './routes/_authenticated/quiz'
 import { Route as AuthenticatedUtilizadoresRouteImport } from './routes/_authenticated/utilizadores'
 import { Route as AuthenticatedVslRouteImport } from './routes/_authenticated/vsl'
 import { Route as MTokenRouteImport } from './routes/m.$token'
+import { Route as QHandleRouteImport } from './routes/q.$handle'
 import { Route as VPlayerIdRouteImport } from './routes/v.$playerId'
 import { Route as AuthenticatedFunilFunnelIdRouteImport } from './routes/_authenticated/funil.$funnelId'
 import { Route as AuthenticatedMapaMapIdRouteImport } from './routes/_authenticated/mapa.$mapId'
 import { Route as AuthenticatedPaginaPageIdRouteImport } from './routes/_authenticated/pagina.$pageId'
+import { Route as QTesteIdRouteImport } from './routes/q.teste.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +73,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedQuizRoute = AuthenticatedQuizRouteImport.update({
+  id: '/quiz',
+  path: '/quiz',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUtilizadoresRoute =
   AuthenticatedUtilizadoresRouteImport.update({
     id: '/utilizadores',
@@ -84,6 +92,11 @@ const AuthenticatedVslRoute = AuthenticatedVslRouteImport.update({
 const MTokenRoute = MTokenRouteImport.update({
   id: '/m/$token',
   path: '/m/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QHandleRoute = QHandleRouteImport.update({
+  id: '/q/$handle',
+  path: '/q/$handle',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VPlayerIdRoute = VPlayerIdRouteImport.update({
@@ -108,6 +121,11 @@ const AuthenticatedPaginaPageIdRoute =
     path: '/pagina/$pageId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const QTesteIdRoute = QTesteIdRouteImport.update({
+  id: '/q/teste/$id',
+  path: '/q/teste/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -118,13 +136,16 @@ export interface FileRoutesByFullPath {
   '/mapas': typeof AuthenticatedMapasRoute
   '/paginas': typeof AuthenticatedPaginasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/quiz': typeof AuthenticatedQuizRoute
   '/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
+  '/q/$handle': typeof QHandleRoute
   '/v/$playerId': typeof VPlayerIdRoute
   '/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
   '/pagina/$pageId': typeof AuthenticatedPaginaPageIdRoute
+  '/q/teste/$id': typeof QTesteIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -135,13 +156,16 @@ export interface FileRoutesByTo {
   '/mapas': typeof AuthenticatedMapasRoute
   '/paginas': typeof AuthenticatedPaginasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/quiz': typeof AuthenticatedQuizRoute
   '/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
+  '/q/$handle': typeof QHandleRoute
   '/v/$playerId': typeof VPlayerIdRoute
   '/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
   '/pagina/$pageId': typeof AuthenticatedPaginaPageIdRoute
+  '/q/teste/$id': typeof QTesteIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -154,13 +178,16 @@ export interface FileRoutesById {
   '/_authenticated/mapas': typeof AuthenticatedMapasRoute
   '/_authenticated/paginas': typeof AuthenticatedPaginasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/quiz': typeof AuthenticatedQuizRoute
   '/_authenticated/utilizadores': typeof AuthenticatedUtilizadoresRoute
   '/_authenticated/vsl': typeof AuthenticatedVslRoute
   '/m/$token': typeof MTokenRoute
+  '/q/$handle': typeof QHandleRoute
   '/v/$playerId': typeof VPlayerIdRoute
   '/_authenticated/funil/$funnelId': typeof AuthenticatedFunilFunnelIdRoute
   '/_authenticated/mapa/$mapId': typeof AuthenticatedMapaMapIdRoute
   '/_authenticated/pagina/$pageId': typeof AuthenticatedPaginaPageIdRoute
+  '/q/teste/$id': typeof QTesteIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -173,13 +200,16 @@ export interface FileRouteTypes {
     | '/mapas'
     | '/paginas'
     | '/painel'
+    | '/quiz'
     | '/utilizadores'
     | '/vsl'
     | '/m/$token'
+    | '/q/$handle'
     | '/v/$playerId'
     | '/funil/$funnelId'
     | '/mapa/$mapId'
     | '/pagina/$pageId'
+    | '/q/teste/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -190,13 +220,16 @@ export interface FileRouteTypes {
     | '/mapas'
     | '/paginas'
     | '/painel'
+    | '/quiz'
     | '/utilizadores'
     | '/vsl'
     | '/m/$token'
+    | '/q/$handle'
     | '/v/$playerId'
     | '/funil/$funnelId'
     | '/mapa/$mapId'
     | '/pagina/$pageId'
+    | '/q/teste/$id'
   id:
     | '__root__'
     | '/'
@@ -208,13 +241,16 @@ export interface FileRouteTypes {
     | '/_authenticated/mapas'
     | '/_authenticated/paginas'
     | '/_authenticated/painel'
+    | '/_authenticated/quiz'
     | '/_authenticated/utilizadores'
     | '/_authenticated/vsl'
     | '/m/$token'
+    | '/q/$handle'
     | '/v/$playerId'
     | '/_authenticated/funil/$funnelId'
     | '/_authenticated/mapa/$mapId'
     | '/_authenticated/pagina/$pageId'
+    | '/q/teste/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -223,7 +259,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   MTokenRoute: typeof MTokenRoute
+  QHandleRoute: typeof QHandleRoute
   VPlayerIdRoute: typeof VPlayerIdRoute
+  QTesteIdRoute: typeof QTesteIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -291,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/quiz': {
+      id: '/_authenticated/quiz'
+      path: '/quiz'
+      fullPath: '/quiz'
+      preLoaderRoute: typeof AuthenticatedQuizRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/utilizadores': {
       id: '/_authenticated/utilizadores'
       path: '/utilizadores'
@@ -310,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: '/m/$token'
       fullPath: '/m/$token'
       preLoaderRoute: typeof MTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/q/$handle': {
+      id: '/q/$handle'
+      path: '/q/$handle'
+      fullPath: '/q/$handle'
+      preLoaderRoute: typeof QHandleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/v/$playerId': {
@@ -340,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPaginaPageIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/q/teste/$id': {
+      id: '/q/teste/$id'
+      path: '/q/teste/$id'
+      fullPath: '/q/teste/$id'
+      preLoaderRoute: typeof QTesteIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -349,6 +408,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMapasRoute: typeof AuthenticatedMapasRoute
   AuthenticatedPaginasRoute: typeof AuthenticatedPaginasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedQuizRoute: typeof AuthenticatedQuizRoute
   AuthenticatedUtilizadoresRoute: typeof AuthenticatedUtilizadoresRoute
   AuthenticatedVslRoute: typeof AuthenticatedVslRoute
   AuthenticatedFunilFunnelIdRoute: typeof AuthenticatedFunilFunnelIdRoute
@@ -362,6 +422,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMapasRoute: AuthenticatedMapasRoute,
   AuthenticatedPaginasRoute: AuthenticatedPaginasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedQuizRoute: AuthenticatedQuizRoute,
   AuthenticatedUtilizadoresRoute: AuthenticatedUtilizadoresRoute,
   AuthenticatedVslRoute: AuthenticatedVslRoute,
   AuthenticatedFunilFunnelIdRoute: AuthenticatedFunilFunnelIdRoute,
@@ -378,7 +439,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   MTokenRoute: MTokenRoute,
+  QHandleRoute: QHandleRoute,
   VPlayerIdRoute: VPlayerIdRoute,
+  QTesteIdRoute: QTesteIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
