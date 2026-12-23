@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type { QuizApi } from "./quiz-api";
 import { registerFlags } from "./quiz-flags";
 import { applyRealSocialIcons } from "./quiz-social-icons";
-import { renderQuizVideo, resolveQuizVideo } from "./quiz-video";
+import { PLAYER_CSS, renderQuizVideo, resolveQuizVideo } from "./quiz-video";
 import { registerVideoFields, VIDEO_WORDS } from "./quiz-video-fields";
 
 /**
@@ -42,9 +42,9 @@ type App = { destroy: () => void; setTheme: (theme: string) => void; home: () =>
  */
 const PATCH_CSS =
   `.lgrid{grid-auto-rows:max-content}.qz-art svg{color:#fff}` +
-  // O mesmo respiro do telemovel que a pagina publicada leva, para a previa do telemovel
-  // no construtor mostrar o que o visitante vai mesmo ver.
-  `@media(max-width:540px){.qz-main{padding:10px 12px 16px;gap:10px}}`;
+  // O estilo do leitor de vídeo. Sem isto o editor desenha-o sem estilo nenhum: o shadow
+  // root não vê a folha da aplicação, e o leitor passou a ser desenhado também lá.
+  PLAYER_CSS;
 
 /**
  * O cartão do preço muda-se de "Oferta" para "Loja".

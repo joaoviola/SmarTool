@@ -42,6 +42,10 @@ type Props = {
   vertical?: boolean;
   ratio?: string;
   fitScreen?: boolean;
+  maxHeight?: number;
+  presenceGap?: number;
+  presenceSize?: number;
+  barColour?: string;
   border?: boolean;
   borderColour?: string;
   borderWidth?: number;
@@ -215,6 +219,19 @@ const ICON = {
 const SPEEDS = [1, 1.25, 1.5, 2] as const;
 
 /**
+ * O estilo do leitor, numa constante e não só na folha da aplicação.
+ *
+ * O construtor desenha dentro de um shadow root, que não vê a folha de estilos da página.
+ * Enquanto o leitor só existia na página publicada isso não se notava; no dia em que passou
+ * a ser desenhado também no editor, apareceu lá sem estilo nenhum — o olho da presença e o
+ * ícone do cartão em tamanho natural, do tamanho da caixa, e o vídeo por baixo deles.
+ *
+ * Daqui sai para os dois sítios: para a folha adoptada do shadow root e para a página.
+ */
+export const PLAYER_CSS = `.qzv {border-radius: 18px; color: #fff} .qzv-g {position: absolute; inset: 0; z-index: 10; background: transparent; border: 0; cursor: pointer} .qzv-u {position: absolute; top: 8px; right: 8px; z-index: 30; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer; backdrop-filter: blur(4px)} .qzv-u svg {width: 17px; height: 17px} .qzv-c {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(78%, 22rem); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 24px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--qz-primary, #1240e0) 92%, transparent); color: #fff; font-weight: 700; text-align: center; cursor: pointer; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45)} .qzv-c.over {background: color-mix(in srgb, var(--qz-bad, #c22222) 92%, transparent)} .qzv-c b {font-size: clamp(0.85rem, 2.4vw, 1.05rem); line-height: 1.2} .qzv-i svg {width: clamp(2rem, 7vw, 3rem); height: clamp(2rem, 7vw, 3rem)} .qzv-b {position: absolute; inset-inline: 0; bottom: 0; z-index: 25; display: flex; flex-direction: column; background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(8px); border-end-start-radius: inherit; border-end-end-radius: inherit} .qzv-p {height: 10px; width: 100%; background: rgba(255, 255, 255, 0.2); color: var(--qz-primary, #1240e0)} .qzv-t {display: flex; align-items: center; gap: 4px; padding: 6px 8px} .qzv-b.slim .qzv-t {display: none} .qzv-k {border: 0; background: none; color: #fff; padding: 4px 8px; cursor: pointer; display: grid; place-items: center} .qzv-s svg {width: 20px; height: 20px} .qzv-r {border: 0; background: none; color: #fff; font: inherit; font-size: 12px; font-weight: 700; opacity: 0.9; padding: 2px 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis} .qzv-x {border: 0; background: none; color: #fff; font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; opacity: 0.7; cursor: pointer} .qzv-x.on {background: rgba(255, 255, 255, 0.25); opacity: 1} .qzv-w {display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 14px; font-size: 13px; font-weight: 700; color: var(--qz-text, inherit)} .qzv-w.hi strong {color: var(--qzv-hi)} .qzv-city {font-weight: 800} .qzv-e svg {width: 15px; height: 15px; display: block}
+@media(max-width:540px){.qz-main{padding:10px 12px 16px;gap:10px}}`;
+
+/**
  * Desenha o vídeo. Devolve `null` quando não é caso para este leitor — aí o núcleo desenha
  * o dele, como sempre fez.
  */
@@ -257,9 +274,13 @@ export function renderQuizVideo(
       "aspect-ratio": String(ratio),
       "border-radius": "18px",
       margin: "0 auto",
-      ...(props.fitScreen !== false && ratio < 1
-        ? { "max-height": "62svh", width: "auto", "max-width": "100%" }
-        : {}),
+      // Um número em pixéis vale o mesmo no editor e na página; `svh` mede o ecrã do
+      // visitante e dentro do telemóvel desenhado do construtor não quer dizer nada.
+      ...(Number(props.maxHeight) > 0
+        ? { "max-height": `${Number(props.maxHeight)}px`, width: "auto", "max-width": "100%" }
+        : props.fitScreen !== false && ratio < 1 && !ctx.edit
+          ? { "max-height": "62svh", width: "auto", "max-width": "100%" }
+          : {}),
       ...(props.border
         ? {
             border: `${Number(props.borderWidth) || 3}px solid ${
@@ -374,7 +395,12 @@ export function renderQuizVideo(
 
   const strip = h(
     "div",
-    { class: "qzv-b" + (props.hideBar ? " slim" : "") },
+    {
+      class: "qzv-b" + (props.hideBar ? " slim" : ""),
+      ...(props.barColour
+        ? { style: { background: `color-mix(in srgb, ${props.barColour} 82%, transparent)` } }
+        : {}),
+    },
     h("div", { class: "qzv-p" }, bar),
     h(
       "div",
@@ -421,6 +447,9 @@ export function renderQuizVideo(
 
     const from = Math.max(1, Number(props.presenceFrom) || 120);
     const to = Math.max(from + 1, Number(props.presenceTo) || 480);
+    if (Number(props.presenceGap) >= 0 && props.presenceGap !== undefined)
+      line.style.marginBottom = `${Number(props.presenceGap)}px`;
+    if (Number(props.presenceSize) > 0) line.style.fontSize = `${Number(props.presenceSize)}px`;
     if (props.presenceColour) {
       line.style.setProperty("--qzv-hi", props.presenceColour);
       line.classList.add("hi");

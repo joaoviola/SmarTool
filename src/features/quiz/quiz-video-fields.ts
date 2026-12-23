@@ -36,6 +36,20 @@ export const VIDEO_DEFAULTS = {
   ratio: "",
   /** Caber no ecrã sem obrigar a rolar para chegar aos controlos. */
   fitScreen: true,
+  /**
+   * Altura máxima em pixéis. 0 deixa o leitor decidir.
+   *
+   * `svh` mede o ecrã do visitante, e dentro do telemóvel desenhado do construtor isso dá
+   * um número que não tem nada que ver com a caixa onde o vídeo está. Um número em pixéis
+   * vale o mesmo nos dois sítios, que é o que o dono precisa para desenhar à vista.
+   */
+  maxHeight: 0,
+  /** Espaço entre a linha de quem está a ver e o vídeo, em pixéis. */
+  presenceGap: 14,
+  /** O tamanho da letra dessa linha, em pixéis. */
+  presenceSize: 13,
+  /** A cor da faixa dos controlos. Vazio usa preto translúcido. */
+  barColour: "",
   border: false,
   borderColour: "",
   borderWidth: 3,
@@ -55,6 +69,8 @@ export const VIDEO_DEFAULTS = {
 const FIELDS: Field[] = [
   { key: "ratio", kind: "select", values: ["", ...RATIOS] },
   { key: "fitScreen", kind: "toggle" },
+  { key: "maxHeight", kind: "number" },
+  { key: "barColour", kind: "color" },
   { key: "border", kind: "toggle" },
   { key: "borderColour", kind: "color", if: "border" },
   { key: "borderWidth", kind: "number", if: "border" },
@@ -66,6 +82,8 @@ const FIELDS: Field[] = [
   { key: "presenceFrom", kind: "number", if: "presence" },
   { key: "presenceTo", kind: "number", if: "presence" },
   { key: "presenceColour", kind: "color", if: "presence" },
+  { key: "presenceSize", kind: "number", if: "presence" },
+  { key: "presenceGap", kind: "number", if: "presence" },
 ];
 
 type Catalog = Record<
@@ -107,6 +125,8 @@ export const VIDEO_WORDS = {
   pt: {
     "f.ratio": "Forma do vídeo",
     "f.fitScreen": "Caber no ecrã, sem rolar",
+    "f.maxHeight": "Altura máxima, em pixéis (0 = livre)",
+    "f.barColour": "Cor da faixa dos controlos",
     "f.border": "Contorno à volta do vídeo",
     "f.borderColour": "Cor do contorno",
     "f.borderWidth": "Espessura do contorno",
@@ -118,6 +138,8 @@ export const VIDEO_WORDS = {
     "f.presenceFrom": "Nunca menos de",
     "f.presenceTo": "Nunca mais de",
     "f.presenceColour": "Cor do número e da cidade",
+    "f.presenceSize": "Tamanho da letra, em pixéis",
+    "f.presenceGap": "Espaço até ao vídeo, em pixéis",
     "o.16:9": "16:9 — deitado",
     "o.4:3": "4:3 — quase quadrado",
     "o.1:1": "1:1 — quadrado",
@@ -127,6 +149,8 @@ export const VIDEO_WORDS = {
   en: {
     "f.ratio": "Video shape",
     "f.fitScreen": "Fit the screen, no scrolling",
+    "f.maxHeight": "Maximum height, in pixels (0 = free)",
+    "f.barColour": "Controls bar colour",
     "f.border": "Border around the video",
     "f.borderColour": "Border colour",
     "f.borderWidth": "Border width",
@@ -138,6 +162,8 @@ export const VIDEO_WORDS = {
     "f.presenceFrom": "Never fewer than",
     "f.presenceTo": "Never more than",
     "f.presenceColour": "Colour of the number and the city",
+    "f.presenceSize": "Text size, in pixels",
+    "f.presenceGap": "Space down to the video, in pixels",
     "o.16:9": "16:9 — landscape",
     "o.4:3": "4:3 — almost square",
     "o.1:1": "1:1 — square",
