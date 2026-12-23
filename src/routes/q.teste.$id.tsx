@@ -78,6 +78,17 @@ function TestQuiz() {
       live = mountQuiz(host.current, funnel, {
         mode: "live",
         params: { utm_source: "teste" },
+        /**
+         * Memória que morre com a página, em vez do armazenamento do navegador.
+         *
+         * O bloco de vídeo tem "quem já viu não espera outra vez": assim que alguém passa
+         * o tempo escolhido uma vez, fica gravado e o botão aparece logo nas visitas
+         * seguintes. É o que deve acontecer a um visitante — e é exactamente o que não
+         * pode acontecer a quem está a testar, porque a partir da primeira vez deixa de
+         * ver o que o visitante vê e julga que a regra se partiu. Um objecto que não sabe
+         * guardar nada faz o núcleo cair para memória, e cada abertura começa limpa.
+         */
+        storage: {},
         words: WORDS(DICTIONARIES),
         resolveVideo: resolveQuizVideo,
         renderVideo: renderQuizVideo,
