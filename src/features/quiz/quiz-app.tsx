@@ -4,6 +4,7 @@ import type { QuizApi } from "./quiz-api";
 import { registerFlags } from "./quiz-flags";
 import { applyRealSocialIcons } from "./quiz-social-icons";
 import { PLAYER_CSS, renderQuizVideo, resolveQuizVideo } from "./quiz-video";
+import { registerQuizTemplates } from "./quiz-templates";
 import { registerVideoFields, VIDEO_WORDS } from "./quiz-video-fields";
 
 /**
@@ -145,6 +146,7 @@ export function QuizApp({
       registerFlags();
       priceGoesToShop(CATALOG as Record<string, { cat: string }>);
       registerVideoFields(CATALOG as never);
+      registerQuizTemplates();
 
       const bridge: Record<string, unknown> = {};
       for (const key of Object.keys(latest.current)) {

@@ -299,6 +299,16 @@ export const TEMPLATES = [
     ],
   ),
 ];
+// --- Extension point, added by this host. Lets the app add its own starting points with
+// the same helpers the built-in ones use. Keep EXTRA, registerTemplate and the dispatch
+// inside fromTemplate if a newer version of the skill replaces this folder.
+const EXTRA = new Map();
+export function registerTemplate(meta, build) {
+  if (TEMPLATES.some((x) => x.id === meta.id)) return;
+  TEMPLATES.push(meta);
+  EXTRA.set(meta.id, build);
+}
+// --- end of extension point ---
 export const templateName = (id, lang) =>
   TEMPLATES.find((x) => x.id === id).name[lang === "pt" ? 0 : 1];
 
@@ -447,6 +457,33 @@ export function fromTemplate(id, t) {
       { name: "age", ...CARDS },
     );
 
+  // Extension point, added by this host: the app's own starting points, same helpers.
+  const extra = EXTRA.get(id);
+  if (extra)
+    return extra({
+      f,
+      w,
+      B,
+      S,
+      O,
+      H,
+      P,
+      PIC,
+      Q,
+      GO,
+      WA,
+      LIST,
+      LOAD,
+      FX,
+      CARDS,
+      YESNO,
+      theme,
+      to,
+      when,
+      count,
+      profiles,
+      done,
+    });
   if (SHOP_TEMPLATES.some((x) => x.id === id))
     return shopTemplate(id, {
       f,

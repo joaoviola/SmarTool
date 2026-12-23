@@ -24,6 +24,22 @@ declare module "*/core/shared/schema.js" {
 }
 
 declare module "*/core/shared/templates.js" {
+  /**
+   * Ponto de extensão acrescentado ao núcleo: regista um ponto de partida próprio.
+   *
+   * `build` recebe os mesmos ajudantes que os de origem usam — `S` para uma etapa, `Q` para
+   * uma pergunta, `done` para fechar — e devolve o quiz montado.
+   */
+  export function registerTemplate(
+    meta: {
+      id: string;
+      cat: string;
+      name: [string, string];
+      about: [string, string];
+      why: [string, string];
+    },
+    build: (kit: never) => unknown,
+  ): void;
   export const TEMPLATES: string[];
   export function fromTemplate(id: string, t: unknown): Record<string, unknown>;
   export function templateName(id: string, lang: string): string;
