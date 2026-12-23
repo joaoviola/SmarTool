@@ -246,7 +246,23 @@ export function makeQuizApi(reload: () => void): QuizApi {
       return { url };
     },
 
+    /**
+     * O interruptor do cartão. Pôr no ar é publicar.
+     *
+     * Eram duas coisas separadas e não deviam ser: um quiz por publicar ficava com um
+     * botão que o ligava sem nada para servir, e o dono carregava nele sem perceber
+     * porque continuava fora do ar. Agora pôr no ar publica o rascunho tal como está e
+     * abre a porta, de uma vez. Tirar do ar fecha a porta e não toca na cópia publicada,
+     * para voltar a pôr no ar não mudar o que quem tem o link já viu.
+     */
     setLive: async (id, active) => {
+      if (active) {
+        const funnel = rows.get(id);
+        if (funnel)
+          await publishQuizFunnel({
+            data: { id, draft: withoutEmptyPixels(funnel) as never },
+          });
+      }
       await setQuizLive({ data: { id, active } });
       reload();
     },

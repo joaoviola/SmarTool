@@ -185,10 +185,14 @@ export function mountQuizApp(host, o) {
                   // Extension point, added by this host: on air / off air, without
                   // publishing again. Keep it if the skill folder replaces this one.
                   api.setLive
-                    ? bt(t(q.active === false ? "a.goLive" : "a.takeDown"), async () => {
-                        await api.setLive(q.id, q.active === false);
-                        load();
-                      })
+                    ? bt(
+                        t(q.live ? "a.takeDown" : "a.goLive"),
+                        async () => {
+                          await api.setLive(q.id, !q.live);
+                          load();
+                        },
+                        q.live ? "" : "go",
+                      )
                     : null,
                   h("button", {
                     type: "button",
